@@ -7,9 +7,9 @@
 DFHack 的最新 release。官網版有新版時下載它的 exe 跑 make_patterns.py --check，結果寫進 Issue
 （免費版和 Steam 版不是同一個 exe，結果只當參考）。適配完把 upstream.json 改成新版本。
 
-用法（repo 根目錄）：
+用法（repo 根目錄；要 gh：DFHack 版本經 gh api 查，Actions 裡用 GH_TOKEN）：
   uv run scripts/watch_upstream.py          # 只印出比對結果與 Issue 內容
-  uv run scripts/watch_upstream.py --open   # 開 Issue（同標題的 Issue 已存在就不開；要 gh 與 GH_TOKEN）
+  uv run scripts/watch_upstream.py --open   # 開 Issue（同標題的 Issue 已存在就不開）
 """
 import io
 import json
@@ -25,7 +25,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BAY12 = "https://www.bay12games.com/dwarves/"
 STEAM = "https://api.steamcmd.net/v1/info/975370"
-DFHACK = "https://api.github.com/repos/DFHack/dfhack/releases/latest"
 LABEL = "upstream"
 
 
@@ -41,7 +40,9 @@ def latest() -> dict[str, str]:
         sys.exit(f"{BAY12} 找不到 df_<版本>_win.zip")
     major, minor = max(versions, key=lambda v: (int(v[0]), int(v[1])))
     steam = json.loads(fetch(STEAM))["data"]["975370"]["depots"]["branches"]["public"]["buildid"]
-    return {"df": f"{major}.{minor}", "steam_build": str(steam), "dfhack": json.loads(fetch(DFHACK))["tag_name"]}
+    # 走 gh 帶登入：Actions 的共用 IP 未登入查 api.github.com 會被限流（2026-11-23 回 403 rate limit exceeded）
+    dfhack = gh("api", "repos/DFHack/dfhack/releases/latest", "--jq", ".tag_name").strip()
+    return {"df": f"{major}.{minor}", "steam_build": str(steam), "dfhack": dfhack}
 
 
 def check_patterns(version: str) -> tuple[bool, str]:

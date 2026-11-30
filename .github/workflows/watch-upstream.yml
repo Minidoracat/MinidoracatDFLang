@@ -13,8 +13,11 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      # v8 起不再發 v10 這種主版本標籤，要寫完整版本；腳本沒有相依套件，不用快取
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: false
       - run: uv run scripts/watch_upstream.py --open
         env:
           GH_TOKEN: ${{ github.token }}
