@@ -57,6 +57,8 @@ DETAILS_API = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFile
 # 截圖（AddItemPreviewFile）274 KB 成功、314 KB 回 EResult 25，網頁上傳的 2 MB 上限不適用
 PREVIEW_LIMIT = 1_024_000
 SHOT_LIMIT = 280_000
+# 說明的上限（k_cchPublishedDocumentDescriptionMax）算 UTF-8 bytes：2026-12-01 簡中說明 3,741 字、8,158 bytes 回 EResult 8，7,931 bytes 的繁中成功
+DESC_LIMIT = 8000
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png")
 
 
@@ -459,6 +461,11 @@ def main() -> int:
         slots = ("english、" if language is default else "") + language["steam_language"]
         print(f"{language['lang']}（{slots}）：標題「{language['steam_title']}」  說明 ← {language['steam_description']}"
               + ("" if args.description_only else f"  更新說明 ← {language['steam_changelog']}"))
+    too_long = [f"{language['steam_description']} {n:,} bytes，超過 Steam 說明上限 {DESC_LIMIT:,}" for language in languages
+                if (n := len(read(language["steam_description"]).encode("utf-8"))) > DESC_LIMIT]
+    if too_long:
+        print("\n".join("FAIL " + p for p in too_long))
+        return 1
 
     if args.description_only:
         if args.screenshots:
