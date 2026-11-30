@@ -18,7 +18,7 @@
 | 文字繪製 | `graphicst::addst`、`addst_flag`、`top_addst`、`addcoloredst` 把字寫進 `gps` 的畫面緩衝區；每格有字元、顏色、貼圖編號（texpos）與旗標 |
 | 人物頁的長文 | 想法、記憶、性格（特質、價值觀、偏好、需求）、屬性由各自的組字函式拼成一整段（例：`thought_composer` 0x140e2c460 拼原因片語），含 `[C:…]` 換色標記，交給彩色文字框（`color_text_boxst`）的 add_string（0x140858550）依框寬切行，再逐行用 `addcoloredst` 畫；訪客說明拼成一整段交給 `wrap_text` |
 | DF 的 MOD | `info.txt`＋資料；工作坊訂閱會複製到 `%APPDATA%/Bay 12 Games/Dwarf Fortress/mods/<ID> (<版本>)`；不載入原生程式 |
-| DFHack | Steam 版把 `dfhooks.dll` 放進遊戲目錄，遊戲啟動就載入；掃描工作坊、`mods/`、`data/installed_mods/` 三處 MOD，執行其 `scripts_modinstalled/`（`hack/lua/script-manager.lua`）；同一 MOD ID 只執行數字版本號最大的一份，但版本號照字串比（`get_mod_paths`：`'10' < '9'`），遊戲留在 `mods/` 的舊版副本會贏過位數較多的新版。本包的數字版本號從 0.5.2 起是 9000＋第幾版（0.5.2 是 9010），四位數、9 開頭，字串和數字的大小一致（`verify_mod.py` 檢查） |
+| DFHack | Steam 版裝在自己的資料夾（`steamapps/common/DFHack`），從 Steam 啟動 DFHack 時它的啟動器 `launchdf.exe` 把 `dfhooks.dll`、`dfhooks_dfhack.ini` 放進遊戲目錄，之後遊戲啟動就載入；只裝了 DFHack、沒從 Steam 啟動過它，從 Dwarf Fortress 啟動不會載入 DFHack（2026-11-08 實機；DFHack issue #5719）。掃描工作坊、`mods/`、`data/installed_mods/` 三處 MOD，執行其 `scripts_modinstalled/`（`hack/lua/script-manager.lua`）；同一 MOD ID 只執行數字版本號最大的一份，但版本號照字串比（`get_mod_paths`：`'10' < '9'`），遊戲留在 `mods/` 的舊版副本會贏過位數較多的新版。本包的數字版本號從 0.5.2 起是 9000＋第幾版（0.5.2 是 9010），四位數、9 開頭，字串和數字的大小一致（`verify_mod.py` 檢查） |
 
 ## 文字量（53.16 L1 快照）
 

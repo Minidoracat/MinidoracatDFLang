@@ -12,8 +12,9 @@
 ## 安裝
 
 1. Steam 安裝 [DFHack](https://store.steampowered.com/app/2346660/)（免費）。
-2. 訂閱本 MOD，正常啟動遊戲，標題畫面就是中文。建立新世界時不用勾選本 MOD。
+2. 訂閱本 MOD。第一次從 Steam 收藏庫啟動「DFHack」（不是 Dwarf Fortress）：它會讓遊戲載入 DFHack 並開啟遊戲，之後從哪一個啟動都可以。標題畫面就是中文；建立新世界時不用勾選本 MOD。
 3. 第一次啟動時照 Steam 的介面語言選繁中或簡中（Steam 不是中文時看 Windows 的顯示語言與地區格式，都不是中文時用繁中）；想換就在設定視窗切換，之後會記住。
+4. 標題畫面還是英文：左上角沒有「DFHack」字樣，表示 DFHack 沒有載入，從 Steam 收藏庫啟動一次「DFHack」；有字樣還是英文，到 [Issues](https://github.com/Minidoracat/MinidoracatDFLang/issues) 附上標題畫面截圖與遊戲資料夾裡的 `stderr.log`。
 
 官網免費版（Classic）與 Itch 版沒有工作坊，改成手動安裝：
 
