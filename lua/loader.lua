@@ -53,6 +53,14 @@ local scriptmanager = require('script-manager')
 local function log(fmt, ...) print(('[DFLang] ' .. fmt):format(...)) end
 local function fail(fmt, ...) dfhack.printerr(('[DFLang] ' .. fmt):format(...)) end
 
+-- 啟動失敗（start 中途 return 或丟錯）時標題畫面要說明哪一種原因（FAILURES 的鍵，見 notify_failure）；
+-- started 是已經載入的引擎與語言，說明用它畫成中文
+local failure, started
+local function stop(kind, fmt, ...)
+    failure = kind
+    fail(fmt, ...)
+end
+
 -- 本包的 dflang/ 資料夾（start 時設）：引擎、特徵碼、吉祥物圖；各語言的字典與字型在底下的語言資料夾
 local base
 local function lang_dir(lang) return base .. lang .. '/' end
@@ -343,14 +351,21 @@ local function attach_hooks(engine, hooks)
     for name, pattern in (read_file(base .. 'patterns.tsv') or ''):gmatch('([%w_]+)\t([^\t\n]+)') do
         patterns[name] = pattern
     end
-    for _, name in ipairs(hooks) do
-        if not patterns[name] then return nil, ('patterns.tsv 沒有 %s'):format(name) end
+    -- 先全部掃到再掛：遊戲更新後只中一部分時一個都不掛，啟動失敗的說明才能放心用引擎畫成中文（見 notice_engine）。
+    -- 失敗時第三個回傳值是 FAILURES 的鍵
+    local addrs = {}
+    for i, name in ipairs(hooks) do
+        if not patterns[name] then return nil, ('patterns.tsv 沒有 %s'):format(name), 'files' end
+        -- 特徵碼寫壞時 scan 回傳 nil, 訊息：hits 是字串
         local addr, hits = engine.scan(patterns[name])
         if hits ~= 1 then
-            return nil, ('%s 的特徵碼命中 %d 次，這版遊戲可能還不支援'):format(name, hits)
+            return nil, ('%s 的特徵碼命中 %s 次，這版遊戲可能還不支援'):format(name, hits), 'version'
         end
-        local ok, err = engine.attach(name, addr)
-        if not ok then return nil, err end
+        addrs[i] = addr
+    end
+    for i, name in ipairs(hooks) do
+        local ok, err = engine.attach(name, addrs[i])
+        if not ok then return nil, err, 'other' end
     end
     return true
 end
@@ -796,14 +811,17 @@ local NOTICE_TITLE = 'DFLang: another translation mod is active'
 
 -- engine 是載入過、還沒啟用的引擎；只換 DFHack 的畫字函式，用 lang 的字典與字圖把說明畫成中文
 local function notice_engine(engine, lang)
+    -- ASCII 模式遊戲不畫字圖（見 wanted），中文會整片空白；遊戲的 hook 掛了一部分時 enable 會連它們一起打開：都照英文
+    if not dfhack.screen.inGraphicsMode() or engine.status().hooks > 0 then return nil end
     local dir = lang_dir(lang)
     local layout = gps_layout()
     local chars = glyph_chars(dir)
     local weight = json.open(CONFIG_FILE).data.bold == false and 'regular' or 'bold'
     local handles = layout and chars and engine.set_layout(layout) and atlas(engine, lang, dir, chars, weight)
-    if not handles or not engine.set_glyphs(chars, resolve(handles)) or not engine.load(dir .. 'strings.tsv') or not engine.enable() then
-        return nil
-    end
+    -- 啟動失敗在字典換上之後（status 的 entries）就不再載入一次
+    local ready = handles and (engine.status().entries > 0
+        or engine.set_glyphs(chars, resolve(handles)) and engine.load(dir .. 'strings.tsv'))
+    if not ready or not engine.enable() then return nil end
     install_paint_string(engine, stamper(engine))
     install_frame()
     install_wrap(engine)
@@ -847,6 +865,65 @@ local function notify(c, engine, lang)
                     or c.off_failed, COLOR_WHITE, function() release_notice(notice) end)
             end,
             function() release_notice(notice) end)
+    end
+    dfhack.timeout(1, 'frames', show)
+end
+
+-- 啟動失敗時標題畫面的說明（見 notify_failure）：原因分三類，玩家該做的事不同；精確原因只寫在 stderr.log。
+-- 每行一個單引號字串、表的結尾頂格：scripts/verify_mod.py 照這個排版擷取，檢查每行在 data/strings/dflang_notice.tsv 都有譯文
+local FAILURE_TITLE = 'DFLang could not start'
+local FAILURES = {
+    -- 這版遊戲或 DFHack 還不支援（特徵碼不中、DFHack 的結構定義缺欄位）
+    version = {
+        'DFLang does not support this version of the game',
+        'or of DFHack yet, so the game stays in English.',
+        '',
+        'If the game has just been updated, please wait for',
+        'a DFLang update; Steam will download it for you.',
+        'Otherwise, update the game, DFHack and DFLang.',
+    },
+    -- 本包的檔案讀不到或不全（防毒擋掉、下載不完整、不是 Windows）
+    files = {
+        'DFLang could not load its own files, so the',
+        'game stays in English.',
+        '',
+        'Antivirus software may have blocked dflang.dll;',
+        'if so, add the DFLang folder to its exceptions.',
+        'Then reinstall DFLang (on Steam: unsubscribe in the',
+        'Workshop, then subscribe again) and restart.',
+        'DFLang only runs on the Windows version of the game.',
+    },
+    other = {
+        'DFLang ran into an unexpected error while starting,',
+        'so the game stays in English.',
+        '',
+        'Please report it on the DFLang Workshop page or on',
+        'GitHub, and attach the file named below.',
+    },
+    -- 三類共用的尾段
+    details = {
+        'Details: see the file stderr.log in the game folder,',
+        'the lines that start with [DFLang].',
+    },
+}
+
+-- 啟動失敗時在標題畫面跳出說明：每次啟動都跳，本 MOD 更新好了自然不再出現。engine 是載入過、沒有啟用的引擎（沒載入是 nil），
+-- 能畫就用 lang 的字典畫成中文（見 notice_engine），否則照英文
+local function notify_failure(kind, engine, lang)
+    local lines = {}
+    for _, part in ipairs{FAILURES[kind], {''}, FAILURES.details} do table.move(part, 1, #part, #lines + 1, lines) end
+    -- 版本照原樣（字典沒有這行）：玩家截圖回報時看得到
+    table.insert(lines, ('DFLang %s, DFHack %s, DF %s'):format(VERSION, dfhack.getDFHackVersion(), dfhack.getDFVersion()))
+    local text = table.concat(lines, '\n')
+    local function show()
+        if not dfhack.gui.matchFocusString('title/Default') then return dfhack.timeout(10, 'frames', show) end
+        -- 說明一定要跳得出來：畫中文的準備出錯就照英文
+        local notice
+        if engine then
+            local ok, e = pcall(notice_engine, engine, lang)
+            notice = ok and e or nil
+        end
+        require('gui.dialogs').showMessage(FAILURE_TITLE, text, COLOR_WHITE, function() release_notice(notice) end)
     end
     dfhack.timeout(1, 'frames', show)
 end
@@ -1087,21 +1164,22 @@ end
 local function start()
     if dfhack.BASE_G.DFLANG then return end
     local mod = mod_dir(MOD_ID)
-    if not mod then return fail('找不到本 MOD 的目錄（%s）', MOD_ID) end
+    if not mod then return stop('files', '找不到本 MOD 的目錄（%s）', MOD_ID) end
     base = mod .. 'dflang/'
     local config = json.open(CONFIG_FILE).data
     keep_old_lang(config)
     local other = conflict()
     -- 選了改用的翻譯 MOD 已經移除：照常啟用（照系統判斷語言），免得玩家以為本 MOD 壞了
     if config.lang == 'off' and other then
-        return log('已設定為改用 %s，本 MOD 不啟用（dflang lang zh-Hant 或 zh-Hans 可改回）', other.name)
+        return fail('已設定為改用 %s，本 MOD 不啟用（dflang lang zh-Hant 或 zh-Hans 可改回）', other.name)
     end
 
     local open, err = package.loadlib(base .. 'dflang.dll', 'luaopen_dflang')
-    if not open then return fail('載入引擎失敗：%s', err) end
+    if not open then return stop('files', '載入引擎失敗：%s', err) end
     local engine = open()
-    if not engine then return fail('引擎找不到 DFHack 的 lua53.dll') end
+    if not engine then return stop('version', '引擎找不到 DFHack 的 lua53.dll') end
     local lang = chosen_lang(engine, config)
+    started = {engine = engine, lang = lang}
     if other then
         fail('偵測到 %s：兩個翻譯引擎會攔同一批函式，本 MOD 不啟動；標題畫面會說明怎麼切換。', other.name)
         return notify(other, engine, lang)
@@ -1110,10 +1188,10 @@ local function start()
     dflang().update_hide_dfi18n()
 
     local layout, missing = gps_layout()
-    if not layout then return fail('這版 DFHack 的 gps 沒有欄位 %s', missing) end
+    if not layout then return stop('version', '這版 DFHack 的 gps 沒有欄位 %s', missing) end
     local ok
     ok, err = engine.set_layout(layout)
-    if not ok then return fail('%s', err) end
+    if not ok then return stop('version', '%s', err) end
     -- 出發準備畫面的分頁標籤逐字畫成字型表的貼圖；引擎要知道字型表在哪才認得出來。拿不到就只有那幾個標籤維持英文
     local fonts_ok, small, large = pcall(function()
         local font = df.global.init.font
@@ -1140,14 +1218,14 @@ local function start()
     local s = wanted(config)
     local dir = lang_dir(lang)
     local chars = glyph_chars(dir)
-    if not chars then return fail('%sglyphs.txt 是空的', dir) end
+    if not chars then return stop('files', '%sglyphs.txt 是空的', dir) end
     local handles
     handles, err = atlas(engine, lang, dir, chars, s.bold and 'bold' or 'regular')
-    if not handles then return fail('%s', err) end
+    if not handles then return stop(err == LOADING and 'other' or 'files', '%s', err) end
     ok, err = typeface(engine, dir, chars, s)
-    if not ok then return fail('%s', err) end
+    if not ok then return stop('files', '%s', err) end
     local loaded, rules, screens = load_dict(engine, dir, chars, handles, s)
-    if not loaded then return fail('%s', rules) end
+    if not loaded then return stop('files', '%s', rules) end
     if names_ok then
         local words
         words, err = engine.load_names(dir .. 'names.tsv')
@@ -1162,8 +1240,9 @@ local function start()
     if not syllables then fail('%s；原名照原文', err) end
     engine.set_translit(s.names and 1 or 0)
 
-    ok, err = attach_hooks(engine, hooks)
-    if not ok then return fail('%s', err) end
+    local kind
+    ok, err, kind = attach_hooks(engine, hooks)
+    if not ok then return stop(kind, '%s', err) end
     -- 提示框等自動換行的文字：wrap_lines 實際切行（wrap_text 只登記位址，enable 時用來補做遊戲啟動時就切好的提示）；找不到只有這些維持英文
     ok, err = attach_hooks(engine, {'wrap_text', 'wrap_lines'})
     if not ok then fail('%s；提示框文字維持英文', err) end
@@ -1221,7 +1300,7 @@ local function start()
     if not overlay_ok then fail('%s；整句貼圖不能用，改用一字兩格的字圖', err) end
     engine.set_overlay(s.overlay and overlay_ok and 1 or 0)
     ok, err = engine.enable()
-    if not ok then return fail('%s', err) end
+    if not ok then return stop('other', '%s', err) end
     -- DFHack 自己的視窗（overlay、gui/ 腳本）不經遊戲的畫字函式：包住 dfhack.screen.paintString，有譯文就畫影子字串
     -- （格數照英文，版面、點擊不變）再貼字圖。引擎啟用時就裝，趕在腳本把它存成區域變數之前（gui/load-screen.lua）
     local stamp = stamper(engine)
@@ -1312,7 +1391,18 @@ local function start()
 end
 
 local ok, err = pcall(start)
-if not ok then fail('啟動失敗：%s', err) end
+if not ok then
+    -- 丟錯時可能已經登記成在跑（start 的最後幾行）：收回，當成沒啟動
+    dfhack.BASE_G.DFLANG = nil
+    dfhack.onStateChange.dflang = nil
+    stop('other', '啟動失敗：%s', err)
+end
+if failure then
+    local engine = started and started.engine
+    -- 啟用途中或啟用後才失敗：遊戲的 hook 關掉、畫面回英文；沒啟用過的引擎呼叫了也沒事
+    if engine then engine.disable() end
+    notify_failure(failure, engine, started and started.lang)
+end
 
 -- 設定視窗的快捷鍵：只在記憶體註冊、不寫進 init 檔，MOD 移除後下次啟動就沒有（玩家在 gui/keybinds 存過檔的除外，
 -- 按了只會顯示找不到指令）。已經有綁到同一個指令的（玩家自己存的鍵）就不再加。

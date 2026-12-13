@@ -54,9 +54,10 @@ flowchart TD
   C --> D[從 DFHack 結構定義取 gps 欄位位移、目前文字格大小]
   D --> E[依格大小畫字圖集 PNG：skrifa 套 hinting、zeno 光柵化<br>dfhack.textures 註冊到保留範圍]
   E --> F[讀 strings.tsv 整句字典、rules.tsv 句型、screens.tsv 依畫面譯文]
-  F --> G[patterns.tsv 掃描 .text，每個函式各恰好命中一次]
+  F --> G[patterns.tsv 掃描 .text，每個函式各恰好命中一次<br>一批全部找到才掛]
   G --> H[hook addst、addst_flag、top_addst、addcoloredst、<br>錨定貼圖 add_anchored_tile、段落排版 mtb_set_width、<br>自動換行 wrap_lines、彩色文字框 ctb_add_string、名稱 translate_name、<br>字串截短 string_resize、冒險開局的外觀與性格段落、<br>冒險訊息框、交談紀錄與通知清單 adv_log、adv_talk_log、adv_announcements、<br>搜尋框的 std::string::find 與打字函式（拼音搜尋、輸入法打中文）；wrap_text 只登記位址]
   H --> I[Lua 包住 dfhack.screen.paintString、<br>string.wrap、Tab.onRenderBody、utils.search_text<br>（DFHack 自己的視窗與 overlay）]
+  C & F & G -.->|DLL 載不起來、檔案讀不到、特徵碼不中或丟錯| Z[關掉翻譯，標題畫面跳出啟動失敗說明<br>遊戲 hook 一個都沒掛時用本包字圖畫成中文，否則英文]
 ```
 
 hook 內的流程：

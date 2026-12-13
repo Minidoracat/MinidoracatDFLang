@@ -33,6 +33,8 @@
     info.txt（版本號）與 workshop.json 一致：改了版本號沒重建就上傳，包裡還是舊版號（沒建置則略過）
 12. 名字音譯表 data/translit/translit.tsv：欄位 en, zh-Hant, zh-Hans, note；音節只有小寫英文字母、不重複，繁簡都有
 13. 拼音搜尋的讀音表 engine/pinyin.tsv（scripts/make_pinyin.py 產生）有譯文用到的每個漢字
+14. 啟動失敗說明（lua/loader.lua 的 FAILURE_TITLE、FAILURES）每一行在 data/strings/dflang_notice.tsv 都有譯文：說明逐行查字典，
+    改了一個字那一行就照英文，而這條路平常沒人走得到
 """
 import re
 import sys
@@ -210,6 +212,12 @@ def main() -> int:
     marks = [f"{r['file']}: {r['en'][:60]!r} [{lang}]" for r in rows for lang in langs
              if r[lang] and sorted(MARKUP.findall(r[lang])) != sorted(MARKUP.findall(r["en"]))]
     check(not marks, "段落標記（[R]、[B]、[P]、[C:…]）與原文一致", marks)
+    # 第 14 項：FAILURE_TITLE 到頂格的 } 之間每個單引號字串（見 loader.lua 的註解）
+    block = re.search(r"^local FAILURE_TITLE = .*?^\}$", (ROOT / "lua/loader.lua").read_text(encoding="utf-8"), re.S | re.M)
+    notice = re.findall(r"'([^'\n]+)'", block.group(0)) if block else []
+    have = {r["en"] for r in data["strings"] if r["file"] == "strings/dflang_notice.tsv" and r[langs[0]].strip()}
+    check(bool(notice) and all(s in have for s in notice), f"啟動失敗說明的 {len(notice)} 行在 dflang_notice.tsv 都有譯文",
+          [s for s in notice if s not in have] or ([] if notice else ["loader.lua 讀不到 FAILURE_TITLE、FAILURES"]))
 
     text_files = [*(ROOT / "data").rglob("*.tsv"), *(ROOT / "glossary").glob("*.tsv"), *(ROOT / "lua").glob("*.lua"),
                   ROOT / "scripts/workshop.json", ROOT / "engine/patterns.tsv"]

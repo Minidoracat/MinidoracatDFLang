@@ -14,7 +14,15 @@
 1. Steam 安裝 [DFHack](https://store.steampowered.com/app/2346660/)（免費）。
 2. 訂閱本 MOD。第一次從 Steam 收藏庫啟動「DFHack」（不是 Dwarf Fortress）：它會讓遊戲載入 DFHack 並開啟遊戲，之後從哪一個啟動都可以。標題畫面就是中文；建立新世界時不用勾選本 MOD。
 3. 第一次啟動時照 Steam 的介面語言選繁中或簡中（Steam 不是中文時看 Windows 的顯示語言與地區格式，都不是中文時用繁中）；想換就在設定視窗切換，之後會記住。
-4. 標題畫面還是英文：左上角沒有「DFHack」字樣，表示 DFHack 沒有載入，從 Steam 收藏庫啟動一次「DFHack」；有字樣還是英文，到 [Issues](https://github.com/Minidoracat/MinidoracatDFLang/issues) 附上標題畫面截圖與遊戲資料夾裡的 `stderr.log`。
+4. 標題畫面還是英文：左上角沒有「DFHack」字樣，表示 DFHack 沒有載入，從 Steam 收藏庫啟動一次「DFHack」。有字樣時，標題畫面會跳出「DFLang 無法啟動」（英文是「DFLang could not start」）說明原因，照說明處理；照做還是英文，到 [Issues](https://github.com/Minidoracat/MinidoracatDFLang/issues) 附上那張說明的截圖與遊戲資料夾裡的 `stderr.log`。
+
+引擎載得起來時說明是中文；連引擎都載不起來時只能是英文，三種說明的中文對照：
+
+- **DFLang does not support this version of the game or of DFHack yet**：DFLang 還不支援這一版遊戲或 DFHack。遊戲剛更新的話，等 DFLang 更新，Steam 會自動下載新版；不然把遊戲、DFHack、DFLang 都更新到最新版。
+- **DFLang could not load its own files**：DFLang 讀不到自己的檔案。防毒軟體可能擋住了 `dflang.dll`，是的話把 DFLang 的資料夾加入排除清單；然後重新安裝 DFLang（Steam：在工作坊取消訂閱再重新訂閱），重開遊戲。DFLang 只能在 Windows 版的遊戲上執行。
+- **DFLang ran into an unexpected error while starting**：DFLang 啟動時發生了沒有預期到的錯誤，請到工作坊頁面或 GitHub 回報，附上 `stderr.log`。
+
+詳細原因寫在遊戲資料夾的 `stderr.log`，`[DFLang]` 開頭的那幾行；說明最後一行是 DFLang、DFHack 與遊戲的版本。
 
 官網免費版（Classic）與 Itch 版沒有工作坊，改成手動安裝：
 

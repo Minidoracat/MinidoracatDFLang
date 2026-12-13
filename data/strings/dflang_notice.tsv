@@ -18,3 +18,22 @@ Turn off DFCN and use DFLang	關閉 DFCN，改用 DFLang	关闭 DFCN，改用 DF
 Keep using DFCN	繼續用 DFCN	继续用 DFCN		lua/loader.lua notify：DFCN 讓位說明的選項，之後不再詢問（dflang lang off）
 DFCN has been turned off.	已關閉 DFCN。	已关闭 DFCN。		lua/loader.lua notify：停用 DFCN 後的訊息第 1 行
 Could not rename the DFCN files in the game folder.	無法更改遊戲目錄裡 DFCN 的檔名。	无法更改游戏目录里 DFCN 的文件名。		lua/loader.lua notify：停用 DFCN 失敗（遊戲目錄寫不進去）
+DFLang could not start	DFLang 無法啟動	DFLang 无法启动		lua/loader.lua notify_failure：啟動失敗說明的視窗標題
+DFLang does not support this version of the game	DFLang 還不支援這一版遊戲或 DFHack，	DFLang 还不支持这一版游戏或 DFHack，		lua/loader.lua notify_failure：遊戲或 DFHack 版本還不支援（version）第 1 行（Label 依換行逐行畫，每行各自對照）
+or of DFHack yet, so the game stays in English.	所以遊戲畫面還是英文。	所以游戏画面还是英文。		lua/loader.lua notify_failure：version 第 2 行
+If the game has just been updated, please wait for	如果遊戲剛更新，請等 DFLang 更新，	如果游戏刚更新，请等 DFLang 更新，		lua/loader.lua notify_failure：version 第 4 行
+a DFLang update; Steam will download it for you.	Steam 會自動下載新版。	Steam 会自动下载新版。		lua/loader.lua notify_failure：version 第 5 行
+Otherwise, update the game, DFHack and DFLang.	不然請把遊戲、DFHack、DFLang 都更新到最新版。	否则请把游戏、DFHack、DFLang 都更新到最新版。		lua/loader.lua notify_failure：version 第 6 行
+DFLang could not load its own files, so the	DFLang 讀不到自己的檔案，	DFLang 读取不到自己的文件，		lua/loader.lua notify_failure：本包檔案讀不到或不全（files）第 1 行
+game stays in English.	所以遊戲還是英文。	所以游戏还是英文。		lua/loader.lua notify_failure：files 第 2 行
+Antivirus software may have blocked dflang.dll;	防毒軟體可能擋住了 dflang.dll；	杀毒软件可能拦截了 dflang.dll；		lua/loader.lua notify_failure：files 第 4 行
+if so, add the DFLang folder to its exceptions.	是的話，請把 DFLang 資料夾加入排除清單。	如果是，请把 DFLang 文件夹加入白名单。		lua/loader.lua notify_failure：files 第 5 行
+Then reinstall DFLang (on Steam: unsubscribe in the	然後重新安裝 DFLang（Steam：在工作坊取消訂閱	然后重新安装 DFLang（Steam：在创意工坊取消订阅		lua/loader.lua notify_failure：files 第 6 行；Workshop 是 Steam 工作坊，術語例外：workshop
+Workshop, then subscribe again) and restart.	再重新訂閱），然後重開遊戲。	再重新订阅），然后重启游戏。		lua/loader.lua notify_failure：files 第 7 行；Workshop 是 Steam 工作坊，術語例外：workshop
+DFLang only runs on the Windows version of the game.	DFLang 只能在 Windows 版的遊戲上執行。	DFLang 只能在 Windows 版游戏上运行。		lua/loader.lua notify_failure：files 第 8 行
+DFLang ran into an unexpected error while starting,	DFLang 啟動時發生了沒有預期到的錯誤，	DFLang 启动时出现了意外错误，		lua/loader.lua notify_failure：未預期的錯誤（other）第 1 行
+so the game stays in English.	所以遊戲畫面還是英文。	所以游戏画面还是英文。		lua/loader.lua notify_failure：other 第 2 行
+Please report it on the DFLang Workshop page or on	請到 DFLang 的工作坊頁面或 GitHub 回報，	请到 DFLang 的创意工坊页面或 GitHub 反馈，		lua/loader.lua notify_failure：other 第 4 行；Workshop 是 Steam 工作坊，術語例外：workshop
+GitHub, and attach the file named below.	並附上下面說的那個檔案。	并附上下面提到的那个文件。		lua/loader.lua notify_failure：other 第 5 行
+Details: see the file stderr.log in the game folder,	詳細原因在遊戲目錄的 stderr.log 檔案裡，	详细原因在游戏目录的 stderr.log 文件里，		lua/loader.lua notify_failure：三類共用的尾段第 1 行
+the lines that start with [DFLang].	[DFLang] 開頭的那幾行。	[DFLang] 开头的那几行。		lua/loader.lua notify_failure：尾段第 2 行

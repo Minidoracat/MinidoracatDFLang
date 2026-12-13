@@ -417,7 +417,9 @@ def capture() -> tuple[int, bytes] | None:
     err = raw.with_name(raw.name + ".err")
     raw.unlink(missing_ok=True)
     err.unlink(missing_ok=True)
-    if dfhack("lua", f"dfhack.BASE_G.DFLANG.engine.capture([[{raw}]])", quiet=True).returncode:
+    # 引擎沒啟動（啟動失敗、讓位）時另外載入一份：capture 只掛 SDL_RenderPresent，不靠遊戲的 hook
+    engine = f"((dfhack.BASE_G.DFLANG or {{}}).engine or package.loadlib([[{LINK}/dflang/dflang.dll]], 'luaopen_dflang')())"
+    if dfhack("lua", f"{engine}.capture([[{raw}]])", quiet=True).returncode:
         return None
     deadline = time.time() + 5
     while time.time() < deadline:
