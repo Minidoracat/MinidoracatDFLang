@@ -51,7 +51,10 @@ LOADER = "dflang_zh_hant.lua"
 RETIRED_LOADER = "dflang_zh_hans.lua"
 PACKAGE_LICENSE = """程式（dflang/dflang.dll、scripts_modinstalled/*.lua）：MIT License，全文附在下方。
 dflang.dll 靜態連結的開源 Rust 套件（字型解析、PNG、函式 hook 等）：各自的授權與著作權聲明見 THIRD-PARTY-LICENSES.txt。
-譯文（dflang/<語言>/strings.tsv、rules.tsv、screens.tsv）：CC BY 4.0，https://creativecommons.org/licenses/by/4.0/
+本專案的譯文（dflang/<語言>/ 下的 strings.tsv、rules.tsv、screens.tsv、names.tsv、translit.tsv）由 Minidoracat 依 CC BY-NC 4.0 授權。
+來源：https://github.com/Minidoracat/MinidoracatDFLang
+授權：https://creativecommons.org/licenses/by-nc/4.0/
+非商用可分享、改作。分享時須標示 Minidoracat、來源與授權，如有修改也須註明。商用須事先另取得 Minidoracat 的書面許可。
 字型（dflang/<語言>/fonts/）：SIL Open Font License 1.1，全文見 LICENSE-fonts.txt。
 吉祥物圖（dflang/mascot.png）：© Minidoracat，保留所有權利，不適用上述授權。
 

@@ -182,7 +182,8 @@ cd dist && zip -r MinidoracatDFLang-0.5.9.zip MinidoracatDFLang && gh release cr
 
 ## 授權
 
-- 譯文與術語表（`data/`、`glossary/`）：[CC BY 4.0](LICENSE-CC-BY-4.0.txt)。轉載或改作請註明出處。
+- 本專案的譯文與術語表（`data/`、`glossary/`）由 Minidoracat 依 [CC BY-NC 4.0](LICENSE-CC-BY-NC-4.0.txt) 授權（[官方摘要](https://creativecommons.org/licenses/by-nc/4.0/)）。非商業用途可分享、改作。分享時須標示 Minidoracat、來源與授權，如有修改也須註明。商用須事先另取得 Minidoracat 的書面許可。
+  本次變更不溯及既往，先前依 CC BY 4.0 授出的權利不受影響。
 - 其餘程式與文件：[MIT](LICENSE)。
 - 吉祥物圖（`art/`）與工作坊封面（`docs/steam/cover-*.gif`）：© Minidoracat，保留所有權利，不在上述授權範圍內。
 - 字型：思源黑體（Noto Sans CJK TC／SC Bold、Regular）與補 ☼ 用的 Noto Sans Symbols 2，SIL Open Font License 1.1，工作坊包內附授權全文。
