@@ -1125,7 +1125,9 @@ impl Dict {
         let mut translated = false;
         // 上一句照原文：和下一句之間空一格
         let mut english = false;
-        for (start, end) in sentence_spans(text) {
+        let mut spans = sentence_spans(text);
+        spans.reverse();
+        while let Some((start, end)) = spans.pop() {
             let sentence = &text[start..end];
             // 沒有英文字的句子照原樣：遊戲某個分支沒寫字、只接了句號（「.」），或音樂形式的節奏示意行（「| x - x | x x x |」，
             // 只有單一字母和符號）。至少兩個字母連在一起才算英文；字典有這句時照字典（「I'm .」：說話者沒有名字，沒有相連的兩個字母）
@@ -1152,6 +1154,16 @@ impl Dict {
                     english = false;
                 }
                 None => {
+                    // 公告接上的生物描述有時只空一格。整句查不到才再拆，保留多句條目與原文上色位置。
+                    let mut right = end;
+                    for k in (1..sentence.len()).rev().filter(|&k| is_box_break(sentence, k)) {
+                        spans.push((start + k + 1, right));
+                        right = start + k;
+                    }
+                    if right != end {
+                        spans.push((start, right));
+                        continue;
+                    }
                     missing.push(sentence.to_vec());
                     if self.options().partial {
                         if !out.is_empty() {
@@ -2301,6 +2313,16 @@ mod tests {
         assert_eq!(pieces, vec![("Urist".into(), 0), ("來訪了。".into(), 0), ("勞動結束。".into(), 20)]);
         assert_eq!(d.translate_sentences(b"Labor ends.  Greed went home."), (None, vec![b"Greed went home.".to_vec()]), "缺一句就整段不翻，回傳缺的句子");
         assert_eq!(sentence_spans(b"A b.  C, d  e!  "), vec![(0, 4), (6, 14)], "只在句末標點後切");
+    }
+
+    #[test]
+    fn mixed_sentence_breaks_keep_whole_matches_and_original_positions() {
+        let mut d = dict("");
+        d.load_tsv("Here!\t來了！\nRed eyes.\t紅眼。\nBrown hair.\t棕毛。\n");
+        let en = b"Here!  Red eyes. Brown hair.";
+        assert_eq!(d.translate_sentences(en), (Some(vec![("來了！".into(), 0), ("紅眼。".into(), 7), ("棕毛。".into(), 17)]), vec![]));
+        d.load_tsv("Red eyes. Brown hair.\t紅眼棕毛。\n");
+        assert_eq!(d.translate_sentences(en), (Some(vec![("來了！".into(), 0), ("紅眼棕毛。".into(), 7)]), vec![]));
     }
 
     #[test]

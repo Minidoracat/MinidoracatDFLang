@@ -1261,6 +1261,8 @@ local function start()
     -- 冒險模式的通知清單（整份通知，遊戲自己切行）；找不到只有這份清單的多行通知維持英文
     ok, err = attach_hooks(engine, {'adv_announcements'})
     if not ok then fail('%s；冒險模式通知清單的多行通知維持英文', err) end
+    ok, err = attach_hooks(engine, {'text_multiline'})
+    if not ok then fail('%s；要塞警報紀錄改為逐行翻譯', err) end
     -- 遊戲自己切行的幾處：工坊新增任務提示框的條件（字從中間切開）、世界地圖的據點歷史、交易時神器的商人台詞；找不到只有這幾處維持原樣
     ok, err = attach_hooks(engine, {'tool_tip'})
     if not ok then fail('%s；工坊提示框被切開的長條件維持英文', err) end

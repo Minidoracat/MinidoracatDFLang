@@ -106,7 +106,7 @@ fn compute(text: &[u8], width: i32, n: usize, dict: &Dict) -> (Option<Arc<[Plan]
 
 /// 一句切成 n 行的計畫（快取）。第一次算時，段落缺句時其餘照翻開著、照原文接在譯文裡的句子交給 note_miss
 /// （整句沒有譯文的照舊畫到時才記）。
-fn cached(text: &[u8], width: i32, n: usize, dict: &Dict, stamp: Stamp, note_miss: &mut impl FnMut(&[u8])) -> Option<Arc<[Plan]>> {
+pub(crate) fn cached(text: &[u8], width: i32, n: usize, dict: &Dict, stamp: Stamp, note_miss: &mut impl FnMut(&[u8])) -> Option<Arc<[Plan]>> {
     let mut cache = PLANS.lock();
     if cache.len() > PLANS_LIMIT {
         cache.clear();

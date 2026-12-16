@@ -192,13 +192,13 @@ type TextInputFn = unsafe extern "C" fn(*mut StdString, i32, u64, *mut u8, *cons
 /// viewscreen_setupadventurest 的建構函式（53.16 FUN_1406350b0）(畫面) → 同一個畫面
 type CtorFn = unsafe extern "C" fn(*mut u8) -> *mut u8;
 
-pub const HOOKS: [&str; 24] = [
+pub const HOOKS: [&str; 25] = [
     "addst", "addst_flag", "top_addst", "addcoloredst", "mtb_set_width", "add_anchored_tile", "wrap_lines", "ctb_add_string",
     "translate_name", "string_resize", "adv_appearance", "adv_personality", "adv_log", "adv_talk_log", "render_things", "native_name",
     "adv_announcements", "tool_tip", "world_site_history", "trade_artifact_speech", "dfhack_mtb_set_width", "stock_string_find",
-    "text_input", "adv_fate",
+    "text_input", "adv_fate", "text_multiline",
 ];
-static TRAMPOLINES: [AtomicUsize; 24] = [const { AtomicUsize::new(0) }; 24];
+static TRAMPOLINES: [AtomicUsize; HOOKS.len()] = [const { AtomicUsize::new(0) }; HOOKS.len()];
 /// wrap_text 的位址（只登記、不攔；它切行時呼叫 wrap_lines）：enable 時從呼叫它的程式碼找出遊戲啟動時就切好的提示（見 lines.rs）
 pub static WRAP_TEXT: OnceLock<usize> = OnceLock::new();
 
@@ -238,7 +238,8 @@ pub fn attach(name: &str, target: usize) -> Result<(), String> {
         20 => hook_dfhack_mtb_set_width as *const (),
         21 => hook_string_find as *const (),
         22 => hook_text_input as *const (),
-        _ => hook_adv_fate as *const (),
+        23 => hook_adv_fate as *const (),
+        _ => hook_text_multiline as *const (),
     };
     let detour = unsafe { RawDetour::new(target as *const (), hook) }.map_err(|e| e.to_string())?;
     TRAMPOLINES[index].store(detour.trampoline() as *const () as usize, Ordering::Release);
@@ -1140,6 +1141,42 @@ pub fn dfhack_plain(gps: usize, x: i32, y: i32, top: bool, text: &[u8]) {
     unsafe { record_plain(gps as *mut u8, if top { top_layer } else { main_layer }, x, y, text, 0, true) };
 }
 
+thread_local! {
+    // 要塞警報紀錄共用一組行緩衝，每則畫完就會被覆寫。只在這個元件的 render 期間借用全文，記下已畫到哪裡。
+    static MULTILINE: Cell<Option<(*const StdString, usize)>> = const { Cell::new(None) };
+}
+
+unsafe extern "C" fn hook_text_multiline(widget: *mut u8, tick: u32) {
+    let orig: unsafe extern "C" fn(*mut u8, u32) = unsafe { std::mem::transmute(TRAMPOLINES[24].load(Ordering::Acquire)) };
+    let active = ENABLED.load(Ordering::Relaxed) && FOCUS.lock().lines().any(|f| f == "dwarfmode/Announcements");
+    // DFHack widget_text_multiline.str；特徵碼包含取這個欄位的指令。
+    let text = active.then(|| (unsafe { widget.add(0x150) }.cast_const().cast(), 0));
+    let previous = MULTILINE.replace(text);
+    unsafe { orig(widget, tick) };
+    MULTILINE.set(previous);
+}
+
+/// 用第一行當整則的載體，不往後讀遊戲的行緩衝。只有已經畫出譯文、後續原文也逐字接得上才略過續行。
+unsafe fn multiline_plan(dict: &Dict, key: &[u8], y: i32) -> Option<Plan> {
+    let (s, at) = MULTILINE.get()?;
+    let text = unsafe { (*s).bytes() };
+    if key.is_empty() || !text[at..].starts_with(key) {
+        return None;
+    }
+    let plan = if at == 0 {
+        if text.contains(&b'\n') || (text == key && lookup(dict, key, y).is_some()) || dict.keeps_player_name(text) {
+            return None;
+        }
+        let plans = crate::lines::cached(text, key.len() as i32, 1, dict, Stamp::of(dict), &mut |m| note_miss("wrap", m))?;
+        plans[0].clone()
+    } else {
+        Plan::Skip
+    };
+    let end = at + key.len();
+    MULTILINE.set((end < text.len()).then_some((s, end)));
+    Some(plan)
+}
+
 /// 段落單字與自動換行的行（見 mtb.rs、lines.rs）：照畫英文、不畫，或在載體的座標上畫幾段中文。回傳 false 表示都不是。
 /// `draw` 用遊戲原本的寫字函式畫一個字串（載體本身，或中文段的替身字串）。
 unsafe fn paragraph_word(gps: *mut u8, s: *const StdString, layer: fn(&Layout) -> Layer, draw: impl Fn(&StdString)) -> bool {
@@ -1148,7 +1185,11 @@ unsafe fn paragraph_word(gps: *mut u8, s: *const StdString, layer: fn(&Layout) -
         return false;
     }
     let dict = unsafe { &*dict };
-    let plan = unsafe { crate::mtb::word_plan(s as usize, dict).or_else(|| crate::lines::line_plan(s as usize, dict)) };
+    let plan = unsafe {
+        MULTILINE.get().and_then(|_| multiline_plan(dict, (*s).bytes(), cursor(gps).1))
+            .or_else(|| crate::mtb::word_plan(s as usize, dict))
+            .or_else(|| crate::lines::line_plan(s as usize, dict))
+    };
     let Some(plan) = plan else { return false };
     flush_label();
     let pieces = match plan {
@@ -1970,6 +2011,27 @@ fn label_tiles(n: usize, entry: &Entry, dict: &Dict, font: impl Fn(u8) -> i32) -
 mod tests {
     use super::{button_row, dfhack_place, history_events, label_tiles, lookup, placed_align, tool_tip_groups, untruncated, wrap_plan, Columns, MissLog, StdString, CUTS, DRAWING, MISS_BYTES, MISS_LIMIT};
     use crate::dict::Dict;
+
+    #[test]
+    fn announcement_reflows_only_matching_rows_of_the_current_report() {
+        use super::{multiline_plan, Plan, MULTILINE};
+        let mut d = Dict::default();
+        assert!(d.set_glyphs("來了！棕毛。", vec![0; 12]));
+        d.load_tsv("Here!\t來了！\nBrown hair.\t棕毛。\n");
+        let report = StdString::borrowed(b"Here!  Brown hair.");
+        let line = |s: &[u8]| unsafe { multiline_plan(&d, s, 0) };
+        for cut in [7, 13] {
+            MULTILINE.set(Some((&report, 0)));
+            assert!(line(b"Elsewhere").is_none());
+            let text = unsafe { report.bytes() };
+            let Some(Plan::Draw(parts)) = line(&text[..cut]) else { panic!("首行要畫整則譯文") };
+            assert_eq!(parts.iter().map(|p| p.entry.text.as_str()).collect::<String>(), "來了！棕毛。");
+            assert_eq!(parts.last().unwrap().dy, if cut == 13 { 0 } else { 1 });
+            assert!(line(b"Other hair.").is_none());
+            assert!(matches!(line(&text[cut..]), Some(Plan::Skip)));
+            assert!(line(&text[cut..]).is_none());
+        }
+    }
 
     #[test]
     fn a_string_cut_between_words_translates_the_words_before_the_cut() {
