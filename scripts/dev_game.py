@@ -190,9 +190,9 @@ def up(lang: str, with_dfi18n: bool = False, saves: list[str] | None = None) -> 
     # 直接開 DF，不經 Steam 的啟動流程：Steam 開遊戲前會先跑還沒成功過的安裝腳本，要 UAC 的沒人按就等 2 分鐘才取消
     # （2026-11-08 9950X3D 的 VC++ 2022，使用者在那台按過才好）。DF 沒有呼叫 SteamAPI_RestartAppIfNecessary，
     # SteamAPI_Init 從環境變數 SteamAppId 拿 AppID（Steam 開遊戲時也是這樣給），照樣連上 Steam
+    # DFHack 53.17-r2 會在 Console::init 重新開啟標準串流，導到 DEVNULL 時可能當掉。
     subprocess.Popen([str(DF / "Dwarf Fortress.exe")], cwd=DF, env={**os.environ, "SteamAppId": "975370"},
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+                     creationflags=subprocess.CREATE_NEW_CONSOLE)
     deadline = time.time() + 300
     while time.time() < deadline:
         time.sleep(3)
