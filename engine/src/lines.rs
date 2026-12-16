@@ -39,8 +39,15 @@ static LINES: LazyLock<Mutex<HashMap<usize, Line>>> = LazyLock::new(|| Mutex::ne
 /// ponytail: 行字串釋放時沒有通知，執行時切的行只在超過上限時整批清掉（常駐的保留）。
 const LINES_LIMIT: usize = 100_000;
 
-/// 同一句、同寬、同行數、同一版設定算出來的計畫（None 是沒有譯文）：每幀重切的提示不必每次重算
-type Key = (Vec<u8>, i32, usize, Stamp);
+#[derive(Clone, Copy, Eq, PartialEq, Hash)]
+pub(crate) enum Flow {
+    Wrap(usize),
+    // 警報紀錄在下一列畫日期，連原文自己換行也會被蓋住，譯文只能用首行。
+    Announcement,
+}
+
+/// 同一句、同寬、同排法、同一版設定算出來的計畫（None 是沒有譯文）：每幀重切的提示不必每次重算
+type Key = (Vec<u8>, i32, Flow, Stamp);
 static PLANS: LazyLock<Mutex<HashMap<Key, Option<Arc<[Plan]>>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 const PLANS_LIMIT: usize = 20_000;
 
@@ -89,10 +96,20 @@ pub unsafe fn join(lines: &[usize]) -> Vec<u8> {
 }
 
 /// 一句切成 n 行時每行的計畫（沒有譯文或缺字圖時是 None），以及查不到的句子（段落缺句時其餘照翻開著、照原文接在譯文裡的句子）。
-fn compute(text: &[u8], width: i32, n: usize, dict: &Dict) -> (Option<Arc<[Plan]>>, Vec<Vec<u8>>) {
+fn compute(text: &[u8], width: i32, flow: Flow, dict: &Dict) -> (Option<Arc<[Plan]>>, Vec<Vec<u8>>) {
     let (pieces, missing) = dict.translate_sentences(text);
     let Some(pieces) = pieces else { return (None, missing) };
     let translation: String = pieces.into_iter().map(|(t, _)| t).collect();
+    let Flow::Wrap(n) = flow else {
+        let cells = width as usize;
+        if translation.chars().count() > cells {
+            return (None, missing);
+        }
+        let entry = dict.squeezed(cells, &translation, 0.0).or_else(|| dict.narrow(cells, &translation));
+        let Some(entry) = entry else { return (None, missing) };
+        let piece = Piece { dx: 0, dy: 0, color: None, entry };
+        return (Some(Arc::new([Plan::Draw(Arc::new([piece]))])), missing);
+    };
     // 提示文字沒有換色；顏色沿用遊戲畫這一行時的顏色
     let segments = crate::mtb::wrap(&translation, width.max(1) as usize, [0; 3], |c| c);
     let mut pieces: Vec<Vec<Piece>> = (0..n).map(|_| Vec::new()).collect();
@@ -106,15 +123,15 @@ fn compute(text: &[u8], width: i32, n: usize, dict: &Dict) -> (Option<Arc<[Plan]
 
 /// 一句切成 n 行的計畫（快取）。第一次算時，段落缺句時其餘照翻開著、照原文接在譯文裡的句子交給 note_miss
 /// （整句沒有譯文的照舊畫到時才記）。
-pub(crate) fn cached(text: &[u8], width: i32, n: usize, dict: &Dict, stamp: Stamp, note_miss: &mut impl FnMut(&[u8])) -> Option<Arc<[Plan]>> {
+pub(crate) fn cached(text: &[u8], width: i32, flow: Flow, dict: &Dict, stamp: Stamp, note_miss: &mut impl FnMut(&[u8])) -> Option<Arc<[Plan]>> {
     let mut cache = PLANS.lock();
     if cache.len() > PLANS_LIMIT {
         cache.clear();
     }
     cache
-        .entry((text.to_vec(), width, n, stamp))
+        .entry((text.to_vec(), width, flow, stamp))
         .or_insert_with(|| {
-            let (plans, missing) = compute(text, width, n, dict);
+            let (plans, missing) = compute(text, width, flow, dict);
             if plans.is_some() {
                 missing.iter().for_each(|m| note_miss(m));
             }
@@ -129,7 +146,7 @@ fn plans_of(text: &[u8], width: i32, n: usize, dict: &Dict, stamp: Stamp, note_m
     if dict.keeps_player_name(text) {
         return (vec![Plan::Plain; n].into(), false);
     }
-    match cached(text, width, n, dict, stamp, note_miss) {
+    match cached(text, width, Flow::Wrap(n), dict, stamp, note_miss) {
         Some(plans) => (plans, true),
         None => (vec![Plan::Missing(text.into()); n].into(), false),
     }

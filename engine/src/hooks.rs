@@ -1167,7 +1167,8 @@ unsafe fn multiline_plan(dict: &Dict, key: &[u8], y: i32) -> Option<Plan> {
         if text.contains(&b'\n') || (text == key && lookup(dict, key, y).is_some()) || dict.keeps_player_name(text) {
             return None;
         }
-        let plans = crate::lines::cached(text, key.len() as i32, 1, dict, Stamp::of(dict), &mut |m| note_miss("wrap", m))?;
+        use crate::lines::{cached, Flow};
+        let plans = cached(text, key.len() as i32, Flow::Announcement, dict, Stamp::of(dict), &mut |m| note_miss("wrap", m))?;
         plans[0].clone()
     } else {
         Plan::Skip
@@ -2016,7 +2017,7 @@ mod tests {
     fn announcement_reflows_only_matching_rows_of_the_current_report() {
         use super::{multiline_plan, Plan, MULTILINE};
         let mut d = Dict::default();
-        assert!(d.set_glyphs("來了！棕毛。", vec![0; 12]));
+        assert!(d.set_glyphs("來了！棕毛。", vec![0; 9 * 6 + 1]));
         d.load_tsv("Here!\t來了！\nBrown hair.\t棕毛。\n");
         let report = StdString::borrowed(b"Here!  Brown hair.");
         let line = |s: &[u8]| unsafe { multiline_plan(&d, s, 0) };
@@ -2025,12 +2026,18 @@ mod tests {
             assert!(line(b"Elsewhere").is_none());
             let text = unsafe { report.bytes() };
             let Some(Plan::Draw(parts)) = line(&text[..cut]) else { panic!("首行要畫整則譯文") };
-            assert_eq!(parts.iter().map(|p| p.entry.text.as_str()).collect::<String>(), "來了！棕毛。");
-            assert_eq!(parts.last().unwrap().dy, if cut == 13 { 0 } else { 1 });
+            assert_eq!(parts.len(), 1, "下一行是日期");
+            assert_eq!(parts[0].entry.text, "來了！棕毛。");
+            assert_eq!(parts[0].dy, 0);
+            assert_eq!(parts[0].entry.shadow().len(), if cut == 13 { 12 } else { 6 }, "只在兩格字放不下時用窄字");
             assert!(line(b"Other hair.").is_none());
             assert!(matches!(line(&text[cut..]), Some(Plan::Skip)));
             assert!(line(&text[cut..]).is_none());
         }
+        MULTILINE.set(Some((&report, 0)));
+        assert!(line(b"Here!").is_none(), "窄字也放不下就不取代");
+        assert!(line(b"  Brown hair.").is_none(), "不能略過原文的續行");
+        MULTILINE.set(None);
     }
 
     #[test]
