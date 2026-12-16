@@ -6,6 +6,8 @@
 
 ### 新增
 
+- **DFHack 53.17-r2 的新提示和工具說明原本是英文**：現在入侵者受困的通知、搬運交易品時的掃描進度、領主到任與任命公告都會顯示中文。也補齊了 `dead-noble`、`fix/repause`、`exterminate` 和 `tailor` 的說明。
+
 - **DFLang 啟動失敗時，標題畫面會說明原因**：遊戲或 DFHack 更新後本中文化還沒跟上、防毒軟體擋掉引擎、檔案不全時，原本標題畫面只是維持英文，看不出是沒裝好還是壞了。現在標題畫面會跳出「DFLang 無法啟動」，說明是哪一類問題、該怎麼處理，最後一行附上 DFLang、DFHack 與遊戲的版本，回報時截這張圖就好。引擎載得起來時說明是中文；連引擎都載不起來（例如被防毒軟體擋掉）時是英文，[README](README.md#安裝) 有中文對照。
   > 技術要點：`lua/loader.lua` 的 `start` 各失敗點改呼叫 `stop(kind, …)` 記下原因（`version` 遊戲或 DFHack 不支援、`files` 本包檔案讀不到、`other` 其他），`pcall(start)` 丟錯也算 `other`；失敗後先 `engine.disable()` 再 `notify_failure`。`attach_hooks` 改成一批先全部 `scan` 到位址再逐一 `attach`，遊戲更新後一批只中一部分時整批都不掛（可選的批次原本會掛上半套），說明才能重用讓位說明的 `notice_engine`（只換 DFHack 的畫字函式）畫中文：`engine.status().hooks` 是 0 才畫。說明每一行的譯文在 `data/strings/dflang_notice.tsv`，`verify_mod.py` 第 14 項檢查每行都有譯文。設定成改用其他翻譯 MOD 而不啟動時，`stderr.log` 也留一行。
 

@@ -1,0 +1,6 @@
+en	zh-Hant	zh-Hans	align	note
+{#1} stuck invasions blocking arrivals	{1} 批入侵者受困，移民與商隊受阻	{1} 批入侵者被困，移民和商队受阻		DFHack hack/scripts/internal/notify/notifications.lua L598 通知欄（複數）
+Scanning items... {#1}/{#2}	正在掃描物品… {1}/{2}	正在扫描物品… {1}/{2}		DFHack hack/scripts/internal/caravan/movegoods.lua L310-311 物品掃描進度
+Building item list... {#1}/{#2}	正在建立物品清單… {1}/{2}	正在生成物品列表… {1}/{2}		DFHack hack/scripts/internal/caravan/movegoods.lua L310-311 物品清單進度
+{1} has arrived to take the position of {%2}.	{1}已抵達，就任{2}。	{1}已抵达，就任{2}。		DFHack hack/scripts/dead-noble.lua L889 到任公告；術語例外：Position；直接列出職稱
+{1} has been appointed to the position of {%2}.	{1}被任命為{2}。	{1}被任命为{2}。		DFHack hack/scripts/dead-noble.lua L1218 任命公告（帶 of {3} 的原版公告由 ann_10 先比對）；術語例外：Position；直接列出職稱
