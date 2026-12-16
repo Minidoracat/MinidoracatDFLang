@@ -2,20 +2,24 @@
 
 所有重要的變更都記錄在這裡。格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號照 `scripts/workshop.json`。每一版的工作坊更新說明（`docs/steam/changelog-*.bbcode`）由這裡整理成玩家看得懂的重點。
 
-## [Unreleased]
+## [0.5.10] - 2026-12-17
 
 ### 新增
 
 - **DFHack 53.17-r2 的新提示和工具說明原本是英文**：現在入侵者受困的通知、搬運交易品時的掃描進度、領主到任與任命公告都會顯示中文。也補齊了 `dead-noble`、`fix/repause`、`exterminate` 和 `tailor` 的說明。
 
-- **DFLang 啟動失敗時，標題畫面會說明原因**：遊戲或 DFHack 更新後本中文化還沒跟上、防毒軟體擋掉引擎、檔案不全時，原本標題畫面只是維持英文，看不出是沒裝好還是壞了。現在標題畫面會跳出「DFLang 無法啟動」，說明是哪一類問題、該怎麼處理，最後一行附上 DFLang、DFHack 與遊戲的版本，回報時截這張圖就好。引擎載得起來時說明是中文；連引擎都載不起來（例如被防毒軟體擋掉）時是英文，[README](README.md#安裝) 有中文對照。
+- **DFLang 啟動失敗時，標題畫面會說明原因**：原本只看到英文，現在會跳出「DFLang 無法啟動」，列出處理方式和三個版本號。回報問題時請附上這個視窗的截圖。若顯示「DFLang could not start」，可對照 [README 的中文說明](README.md#安裝)。
   > 技術要點：`lua/loader.lua` 的 `start` 各失敗點改呼叫 `stop(kind, …)` 記下原因（`version` 遊戲或 DFHack 不支援、`files` 本包檔案讀不到、`other` 其他），`pcall(start)` 丟錯也算 `other`；失敗後先 `engine.disable()` 再 `notify_failure`。`attach_hooks` 改成一批先全部 `scan` 到位址再逐一 `attach`，遊戲更新後一批只中一部分時整批都不掛（可選的批次原本會掛上半套），說明才能重用讓位說明的 `notice_engine`（只換 DFHack 的畫字函式）畫中文：`engine.status().hooks` 是 0 才畫。說明每一行的譯文在 `data/strings/dflang_notice.tsv`，`verify_mod.py` 第 14 項檢查每行都有譯文。設定成改用其他翻譯 MOD 而不啟動時，`stderr.log` 也留一行。
+
+### 變更
+
+- **本版譯文與術語表採用 CC BY-NC 4.0 授權**：非商業用途可依授權條款分享、改作；商用須事先取得 Minidoracat 的書面許可。先前依 CC BY 4.0 授出的權利不受影響。
 
 ### 修正
 
 - **警報紀錄的竊賊警告與獸化人現身公告改以中文顯示**：「罪行」頁會翻出竊賊警告的兩句話；「攻擊」頁原本被換行拆開的獸化人外觀描述也能完整顯示。關閉「整句貼圖」時，過長的警報會改用窄字，避免結尾被下一列的日期蓋住。
   > 技術要點：只在要塞警報紀錄的 `text_multiline` 繪製期間讀取全文，整句查不到才補拆單空白句界。譯文能放進首行時才略過吻合的續行，不改報告或存檔。
-- **ASCII 模式下，讓位說明（另一個翻譯 MOD 正在運作）改用英文**：ASCII 模式畫不出一字兩格的中文字圖，說明的中文行會是空白。
+- **經典 ASCII 模式下，其他翻譯模組正在運作的提示原本是空白**：現在會以英文說明 DFLang 為何沒有啟動。
   > 技術要點：`notice_engine` 在 `dfhack.screen.inGraphicsMode()` 為 false 時不換畫字函式，說明照英文。
 
 ## [0.5.9] - 2026-11-14
