@@ -1142,15 +1142,25 @@ pub fn dfhack_plain(gps: usize, x: i32, y: i32, top: bool, text: &[u8]) {
 }
 
 thread_local! {
-    // 要塞警報紀錄共用一組行緩衝，每則畫完就會被覆寫。只在這個元件的 render 期間借用全文，記下已畫到哪裡。
-    static MULTILINE: Cell<Option<(*const StdString, usize)>> = const { Cell::new(None) };
+    // 警報與生物清單的提示共用行緩衝，只在這個元件的 render 期間借用全文。
+    static MULTILINE: Cell<Option<(*const StdString, usize, crate::lines::Flow)>> = const { Cell::new(None) };
 }
 
 unsafe extern "C" fn hook_text_multiline(widget: *mut u8, tick: u32) {
     let orig: unsafe extern "C" fn(*mut u8, u32) = unsafe { std::mem::transmute(TRAMPOLINES[24].load(Ordering::Acquire)) };
-    let active = ENABLED.load(Ordering::Relaxed) && FOCUS.lock().lines().any(|f| f == "dwarfmode/Announcements");
+    use crate::lines::Flow;
+    let flow = if ENABLED.load(Ordering::Relaxed) {
+        FOCUS.lock().lines().find_map(|f| match f {
+            "dwarfmode/Announcements" => Some(Flow::Announcement),
+            // 提示框沒有日期列，讓首行載體把整句中文往下排。
+            "dwarfmode/Info/CREATURES" => Some(Flow::Wrap(1)),
+            _ => None,
+        })
+    } else {
+        None
+    };
     // DFHack widget_text_multiline.str；特徵碼包含取這個欄位的指令。
-    let text = active.then(|| (unsafe { widget.add(0x150) }.cast_const().cast(), 0));
+    let text = flow.map(|flow| (unsafe { widget.add(0x150) }.cast_const().cast(), 0, flow));
     let previous = MULTILINE.replace(text);
     unsafe { orig(widget, tick) };
     MULTILINE.set(previous);
@@ -1158,23 +1168,25 @@ unsafe extern "C" fn hook_text_multiline(widget: *mut u8, tick: u32) {
 
 /// 用第一行當整則的載體，不往後讀遊戲的行緩衝。只有已經畫出譯文、後續原文也逐字接得上才略過續行。
 unsafe fn multiline_plan(dict: &Dict, key: &[u8], y: i32) -> Option<Plan> {
-    let (s, at) = MULTILINE.get()?;
+    let (s, at, flow) = MULTILINE.get()?;
     let text = unsafe { (*s).bytes() };
     if key.is_empty() || !text[at..].starts_with(key) {
         return None;
     }
     let plan = if at == 0 {
-        if text.contains(&b'\n') || (text == key && lookup(dict, key, y).is_some()) || dict.keeps_player_name(text) {
+        if text.contains(&b'\n') || dict.keeps_player_name(text) {
             return None;
         }
-        use crate::lines::{cached, Flow};
-        let plans = cached(text, key.len() as i32, Flow::Announcement, dict, Stamp::of(dict), &mut |m| note_miss("wrap", m))?;
+        if text == key && (flow != crate::lines::Flow::Announcement || lookup(dict, key, y).is_some()) {
+            return None;
+        }
+        let plans = crate::lines::cached(text, key.len() as i32, flow, dict, Stamp::of(dict), &mut |m| note_miss("wrap", m))?;
         plans[0].clone()
     } else {
         Plan::Skip
     };
     let end = at + key.len();
-    MULTILINE.set((end < text.len()).then_some((s, end)));
+    MULTILINE.set((end < text.len()).then_some((s, end, flow)));
     Some(plan)
 }
 
@@ -2022,7 +2034,7 @@ mod tests {
         let report = StdString::borrowed(b"Here!  Brown hair.");
         let line = |s: &[u8]| unsafe { multiline_plan(&d, s, 0) };
         for cut in [7, 13] {
-            MULTILINE.set(Some((&report, 0)));
+            MULTILINE.set(Some((&report, 0, crate::lines::Flow::Announcement)));
             assert!(line(b"Elsewhere").is_none());
             let text = unsafe { report.bytes() };
             let Some(Plan::Draw(parts)) = line(&text[..cut]) else { panic!("首行要畫整則譯文") };
@@ -2034,10 +2046,30 @@ mod tests {
             assert!(matches!(line(&text[cut..]), Some(Plan::Skip)));
             assert!(line(&text[cut..]).is_none());
         }
-        MULTILINE.set(Some((&report, 0)));
+        MULTILINE.set(Some((&report, 0, crate::lines::Flow::Announcement)));
         assert!(line(b"Here!").is_none(), "窄字也放不下就不取代");
         assert!(line(b"  Brown hair.").is_none(), "不能略過原文的續行");
         MULTILINE.set(None);
+    }
+
+    #[test]
+    fn creature_tooltip_wraps_the_full_translation_and_skips_only_its_own_lines() {
+        use super::{multiline_plan, Plan, MULTILINE};
+        let mut d = Dict::default();
+        let zh = "此生物屬於小隊「遵之矛」。";
+        assert!(d.set_glyphs(zh, vec![0; zh.chars().count() * 2]));
+        let text = "This creature is in the squad The Spears of Obeying.";
+        d.load_tsv(&format!("{text}\t{zh}\n"));
+        let tip = StdString::borrowed(text.as_bytes());
+        MULTILINE.set(Some((&tip, 0, crate::lines::Flow::Wrap(1))));
+        let line = |s: &[u8]| unsafe { multiline_plan(&d, s, 0) };
+        let Some(Plan::Draw(parts)) = line(b"This creature is in the ") else { panic!("提示首行應該畫出整句譯文") };
+        assert_eq!(parts.iter().map(|p| p.entry.text.as_str()).collect::<String>(), zh);
+        assert_eq!(parts.last().unwrap().dy, 1);
+        assert!(line(b"squad The Immortal ").is_none());
+        assert!(matches!(line(b"squad The Spears of "), Some(Plan::Skip)));
+        assert!(matches!(line(b"Obeying."), Some(Plan::Skip)));
+        assert!(MULTILINE.get().is_none());
     }
 
     #[test]
