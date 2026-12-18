@@ -21,6 +21,7 @@ This creature is assigned to a specific workshop.	此生物已指派到特定工
 This creature is assigned to a work detail.	此生物已指派到工作分組。	该生物已分配到工作分组。		同上
 Toggle whether this creature will be slaughtered at a butcher's shop when the opportunity arises.	切換此生物是否一有機會就送到屠宰工坊宰殺。	切换该生物是否一有机会就送到屠宰工坊宰杀。		同上
 Toggle whether this creature will be gelded at a farmer's workshop when the opportunity arises.	切換此生物是否一有機會就送到農夫工坊閹割。	切换该生物是否一有机会就送到农夫工坊阉割。		同上
+This creature is in the squad  unknown squad.	此生物所屬的小隊不明。	该生物所属的小队不明。		生物清單小隊圖示：找不到小隊時，前段尾與後段首各有一個空白
 This type is not relevant to brewing.	此類型與釀造無關。	该类型与酿造无关。		常規命令／廚房：釀造與烹飪的類型狀態
 This type is restricted from brewing.	此類型禁止用於釀造。	该类型禁止用于酿造。		同上
 This type is allowed to be brewed.	此類型允許用於釀造。	该类型允许用于酿造。		同上

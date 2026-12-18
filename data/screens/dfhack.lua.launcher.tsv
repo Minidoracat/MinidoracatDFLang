@@ -152,3 +152,6 @@ Mass-renaming	批次改名	批量改名			啟動器說明頁的標題或短句�
 Animal Assignment	動物指派	动物分配			啟動器說明頁的標題或短句（自 dfhack_docs_14.tsv 移來：只放這個畫面，免得單字條目改變遊戲句型怎麼切，例 Phases 讓書名 Great Phases 變成「卓越階段」）；DFHack docs tools/zone.txt
 Location retirement	撤除場所	撤除场所			啟動器說明頁的標題或短句（自 dfhack_docs_14.tsv 移來：只放這個畫面，免得單字條目改變遊戲句型怎麼切，例 Phases 讓書名 Great Phases 變成「卓越階段」）；DFHack docs tools/zone.txt
 adamantine.	精金。	精金。			啟動器說明頁的短句（自 dfhack_docs_12.tsv 移來：只放這個畫面，單字條目會改變遊戲句型怎麼切）；DFHack docs tools/stockpiles.txt，上一行「* "thread" and "cloth" settings files…」的結尾
+Targets:	目標：	目标：			DFHack docs tools/modtools/fire-rate.txt L16
+Modifiers:	調整參數：	调整参数：			DFHack docs tools/modtools/fire-rate.txt L24
+Other:	其他：	其他：			DFHack docs tools/modtools/fire-rate.txt L38

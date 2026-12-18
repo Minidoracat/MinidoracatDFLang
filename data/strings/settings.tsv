@@ -32,6 +32,7 @@ Semiannual	每半年	每半年		遊戲設定值；自動存檔頻率
 Autosave the game after embark	出發後自動存檔	出发后自动存档		遊戲設定；embark＝帶隊出發建立要塞
 Pause after every autosave	每次自動存檔後暫停	每次自动存档后暂停		遊戲設定
 Pause after loading	載入後暫停	加载后暂停		遊戲設定
+Announcements show oldest first	通知由舊到新排列	通知从旧到新排列		遊戲設定；勾選後恢復舊版的通知順序
 Confirmation window for all embarks	每次出發都顯示確認視窗	每次出发都显示确认窗口		遊戲設定
 Prepare carefully embark confirmation	「謹慎準備」出發確認	“精心准备”出发确认		遊戲設定；出發準備畫面選 Prepare carefully 時是否確認
 If points remain	尚有剩餘點數時	尚有剩余点数时		遊戲設定值；謹慎準備還有點數沒花完時才確認
