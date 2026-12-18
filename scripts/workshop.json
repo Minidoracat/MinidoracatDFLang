@@ -2,8 +2,8 @@
   "app_id": 975370,
   "author": "Minidoracat",
   "version": {
-    "numeric": 9018,
-    "displayed": "0.5.10",
+    "numeric": 9019,
+    "displayed": "0.5.11",
     "earliest_compatible_numeric": 1,
     "earliest_compatible_displayed": "0.1.0"
   },
