@@ -80,3 +80,41 @@ That's me.	就是我。	就是我。		FUN_1404988b0 1404cc708 交談：That's me
 I'm right here.	我就在這裡。	我就在这里。		FUN_1404988b0 1404cc708 交談：同上後半
 Yes, master.	是的，主人。	是，主人。		FUN_1404988b0 1404cc7dc 交談：Yes, master.  Ask and I shall obey. 前半；帶講者時逐句查會單獨成句；術語例外：Master
 Ask and I shall obey.	儘管吩咐，我必遵從。	尽管吩咐，我必遵从。		FUN_1404988b0 1404cc7dc 交談：同上後半
+I am a guard.	我是衛兵。	我是卫兵。		raws TEXT_SET:GUARD_PROFESSION 自我介紹
+Don't start any trouble.	別惹事。	别惹事。		raws TEXT_SET:GUARD_WARNING 自我介紹，接在 I am a guard. 後
+I have no family to speak of.	我沒什麼親人。	我没什么亲人。		raws TEXT_SET:NO_FAMILY 問家人的回答
+one thousand	一千	一千	inner	FUN_14052e360 千位數（自我介紹的年數）；後面還有數字的寫法在 rules/sentences_instruments
+one thousand two	一千零二	一千零二	inner	同上：two 單獨是「兩」，尾數寫「二」
+one thousand ten	一千零一十	一千零一十	inner	同上：尾數 10–19 寫「一十」（同 rules/sentences_instruments 的百位數）
+one thousand eleven	一千零一十一	一千零一十一	inner	同上
+one thousand twelve	一千零一十二	一千零一十二	inner	同上
+one thousand thirteen	一千零一十三	一千零一十三	inner	同上
+one thousand fourteen	一千零一十四	一千零一十四	inner	同上
+one thousand fifteen	一千零一十五	一千零一十五	inner	同上
+one thousand sixteen	一千零一十六	一千零一十六	inner	同上
+one thousand seventeen	一千零一十七	一千零一十七	inner	同上
+one thousand eighteen	一千零一十八	一千零一十八	inner	同上
+one thousand nineteen	一千零一十九	一千零一十九	inner	同上
+In the past, I hunted great beasts.	我以前專門獵殺巨獸。	我以前专门猎杀巨兽。		raws TEXT_SET:PAST_HUNTING_PROFESSION 自我介紹
+In the past, I sought fortune and glory by offering my skill at arms.	我以前憑一身武藝替人賣命，追求財富與榮耀。	我以前凭一身武艺替人卖命，追求财富与荣耀。		raws TEXT_SET:PAST_MERCENARY_PROFESSION 自我介紹
+Once it was my calling to rescue lost children.	拯救迷途的孩子曾是我的天職。	拯救迷途的孩子曾是我的天职。		raws TEXT_SET:PAST_SNATCHER_PROFESSION 自我介紹
+I once sought great treasures.	我以前四處尋找稀世珍寶。	我以前四处寻找稀世珍宝。		raws TEXT_SET:PAST_THIEF_PROFESSION 自我介紹
+I once wandered the wilds.	我以前在荒野流浪。	我以前在荒野流浪。		raws TEXT_SET:PAST_WANDERING_PROFESSION 自我介紹
+I'm one!	我一歲！	我一岁！		raws TEXT_SET:CHILD_AGE_PROCLAMATION 小孩報年齡（成年前最多十七歲）；不寫成 I'm {%1}!，免得把別的感嘆句翻成歲數
+I'm two!	我兩歲！	我两岁！		同上
+I'm three!	我三歲！	我三岁！		同上
+I'm four!	我四歲！	我四岁！		同上
+I'm five!	我五歲！	我五岁！		同上
+I'm six!	我六歲！	我六岁！		同上
+I'm seven!	我七歲！	我七岁！		同上
+I'm eight!	我八歲！	我八岁！		同上
+I'm nine!	我九歲！	我九岁！		同上
+I'm ten!	我十歲！	我十岁！		同上
+I'm eleven!	我十一歲！	我十一岁！		同上
+I'm twelve!	我十二歲！	我十二岁！		同上
+I'm thirteen!	我十三歲！	我十三岁！		同上
+I'm fourteen!	我十四歲！	我十四岁！		同上
+I'm fifteen!	我十五歲！	我十五岁！		同上
+I'm sixteen!	我十六歲！	我十六岁！		同上
+I'm seventeen!	我十七歲！	我十七岁！		同上
+ruler	統治者	统治者	inner	FUN_140680970 L902497 傳聞「… became ruler of {勢力}」：找不到職位名時寫 ruler；只給句型用

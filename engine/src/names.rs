@@ -149,7 +149,8 @@ pub fn get(english: &[u8]) -> Option<Arc<str>> {
     get_with(crate::translit::table().as_deref(), english)
 }
 
-/// 名稱表登記過的英文名（遊戲組過的世界生成名稱，見 note）：句型的佔位不在這種名字中間的「 of 」切開（見 dict.rs 的 match_at）
+/// 名稱表登記過的英文名（遊戲組過的世界生成名稱，見 note）：句型的佔位不在這種名字中間切開（見 dict.rs 的 match_at），
+/// `{^n}` 收得下名字裡小寫的 of、the
 pub fn is_registered(english: &[u8]) -> bool {
     #[cfg(test)]
     if FIXED.lock().contains_key(english) {

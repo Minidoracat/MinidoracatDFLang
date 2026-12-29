@@ -1,4 +1,6 @@
 en	zh-Hant	zh-Hans	align	note
+one thousand {@1}	一千零{1}	一千零{1}	inner	FUN_14052e360 千位數（自我介紹的年數）：後面不到一百的補「零」；排在百位數前面，「one thousand two hundred」才不會拆成「one thousand two」百
+one thousand {%1}	一千{1}	一千{1}	inner	FUN_14052e360 千位數：後面是幾百幾十幾
 {@1} hundred one	{1}百零一	{1}百零一	inner	FUN_14052e360 百位數（管風琴管數最多 492）；百位後接 1–9 補「零」、10–19 寫「一十」
 {@1} hundred two	{1}百零二	{1}百零二	inner	FUN_14052e360 百位數（管風琴管數最多 492）；百位後接 1–9 補「零」、10–19 寫「一十」
 {@1} hundred three	{1}百零三	{1}百零三	inner	FUN_14052e360 百位數（管風琴管數最多 492）；百位後接 1–9 補「零」、10–19 寫「一十」

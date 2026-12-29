@@ -479,9 +479,15 @@ fn match_at(segs: &[Seg], text: &[u8], pos: usize, caps: &mut [(usize, usize); 9
                     pos < stop && (span || stop == text.len()) && accepts(*kind, text, pos, text.len(), fits)
                 }
                 Some(Seg::Lit(next)) => {
+                    // 不切在名字中間：固定字是名字裡會有的才查，只收字表詞形的佔位（書名的隨機字）不是名字
+                    let in_names = (next == b" " || next.starts_with(b" of ") || next.starts_with(b" the ")) && !matches!(kind, Kind::Noun | Kind::Adj | Kind::Word);
+                    let mut name = None;
                     let mut end = pos + 1;
                     while end <= stop && end + next.len() <= text.len() {
-                        if lit_at(text, end, next, fold) && !(next.starts_with(b" of ") && inside_name(text, pos, end, stop)) && accepts(*kind, text, pos, end, fits) {
+                        if lit_at(text, end, next, fold)
+                            && accepts(*kind, text, pos, end, fits)
+                            && !(in_names && end < *name.get_or_insert_with(|| name_end(text, pos, stop)))
+                        {
                             caps[*i] = (pos, end);
                             if match_at(rest, text, end, caps, fits, fold, span) {
                                 return true;
@@ -497,16 +503,19 @@ fn match_at(segs: &[Seg], text: &[u8], pos: usize, caps: &mut [(usize, usize); 9
     }
 }
 
-/// text[pos..end] 是一個登記過的名字的前半、end 是名字裡的「 of 」（勢力名「The Council of Plays」）：佔位不在這裡切開。
-/// 「by {2} of {3}」（建立者與所屬文明）照原樣會把「by The Council of Plays」拆成「Plays的The Council」。名字一定大寫開頭；
-/// 只試到這一句結束為止的字界
-fn inside_name(text: &[u8], pos: usize, end: usize, stop: usize) -> bool {
+/// 從 pos 開始、登記過的名字（有好幾個時取最長的）在哪裡結束；沒有就是 pos。佔位不在這之前切開。
+/// 「by {2} of {3}」（建立者與所屬文明）照原樣會把「by The Council of Plays」拆成「Plays的The Council」，「{1} the {%2}」（名字與種族）會把
+/// 「Refi Humidgoad the Goldenrod the troll」的稱號當成種族，「{2} {%3}」（神器名與物品）會把「The Ashen Boils the ramie right glove」切在 The 後面。
+/// 名字一定大寫開頭；只試到這一句結束為止的字界
+fn name_end(text: &[u8], pos: usize, stop: usize) -> usize {
     if !text[pos].is_ascii_uppercase() && text[pos] < 0x80 {
-        return false;
+        return pos;
     }
-    (end + 4..=stop.min(text.len()))
+    (pos + 1..=stop)
+        .rev()
         .filter(|&e| e == text.len() || matches!(text[e], b' ' | b',' | b'.' | b'!' | b'?' | b')' | b'"'))
-        .any(|e| crate::names::is_registered(&text[pos..e]))
+        .find(|&e| crate::names::is_registered(&text[pos..e]))
+        .unwrap_or(pos)
 }
 
 /// 佔位能不能收 text[pos..end]：`{^n}`、`{*n}` 要看前一個字（見 is_name、is_proper），`{#n}`、`{@n}`、`{%n}` 交給 fits。
@@ -552,10 +561,12 @@ fn native_shape(text: &[u8]) -> bool {
 
 /// `{^n}` 的名字：每個字都大寫開頭（見 capital），而且前一個字小寫開頭
 /// （稱呼的最後一個字：the dwarf、the Human baron）。世界生成的名稱每個字都大寫（The Silver Union），不會被拆成「銀Union」；
-/// 句型最後的名字也不會吞掉後面的「and Rith in a time before time」。
+/// 句型最後的名字也不會吞掉後面的「and Rith in a time before time」。名字裡有小寫的 of、the（Ospan Evilgores the Fiendish Dread）時，
+/// 要整個是登記過的名字。
 fn is_name(text: &[u8], pos: usize, end: usize) -> bool {
     let prev = text[..pos].trim_ascii_end().rsplit(|&c| c == b' ').next();
-    prev.is_some_and(|w| w.first().is_some_and(u8::is_ascii_lowercase)) && text[pos..end].split(|&c| c == b' ').all(capital)
+    let name = &text[pos..end];
+    prev.is_some_and(|w| w.first().is_some_and(u8::is_ascii_lowercase)) && (name.split(|&c| c == b' ').all(capital) || crate::names::is_registered(name))
 }
 
 /// 書名的 [NO_ART_NAME]（FUN_140ede350）：以「the 」開頭時刪掉所有「the 」，之後以「The 」開頭時刪掉所有「The 」。
@@ -1341,6 +1352,7 @@ impl Dict {
     /// 稱呼（開頭的 the 去掉）查字典或句型，接成「哥布林＋中文名」。名字一定大寫開頭（含 CP437 的 Ï、Ö 這類，0x80 以上），其他位置不查。
     /// 連結字（link）一定是名字：第一個大寫字起只有一個字、遊戲沒組過英文名的原名（`the forgotten beast Ubbul`）照抄；
     /// 也收名字在前、小寫稱呼在後的（見 name_then_title）。
+    /// 稱呼有專用句型時照句型：「the head 名字」的 head 是商會首長，單獨的條目是身體部位。
     pub fn titled_name(&self, text: &[u8], link: bool) -> Option<String> {
         if let Some(zh) = link.then(|| self.name_then_title(text)).flatten() {
             return Some(zh);
@@ -1363,7 +1375,9 @@ impl Dict {
             };
             let head = &text[..start - 1];
             let head = head.strip_prefix(b"the ").or_else(|| head.strip_prefix(b"The ")).unwrap_or(head);
-            return Some(self.translate_text(head)? + &zh);
+            let title = self.translate_text(head)?;
+            let ruled = text.starts_with(b"the ").then(|| self.apply_rules(text, 0, &mut Memo::new())).flatten().map(|(p, ..)| concat(p));
+            return Some(ruled.filter(|s| s.len() > zh.len() && s.ends_with(&zh)).unwrap_or(title + &zh));
         }
         None
     }
@@ -2132,6 +2146,8 @@ mod tests {
         crate::names::insert(b"Kogan Lolor", "閃耀之鑰");
         assert_eq!(t(b"A Treatise on Kogan Lolor").as_deref(), Some("論閃耀之鑰"), "遊戲組過的名字");
         assert_eq!(t(b"The Large Rocks and Peace").as_deref(), Some("巨岩與和平"), "隨機字查 raws 字表的英文詞形");
+        crate::names::insert(b"Large Rocks", "巨岩");
+        assert_eq!(t(b"The Large Rocks and Peace").as_deref(), Some("巨岩與和平"), "同名的據點登記過也照字表拆");
         assert_eq!(t(b"The Labor Rocks and Peace"), None, "Labor 不是字表的形容詞");
         assert_eq!(t(b"The large Rocks and Peace"), None, "隨機字一定大寫開頭（介面字串 good food）");
     }
@@ -2221,6 +2237,17 @@ mod tests {
         crate::names::insert(b"Caraca Talonmagic", "Caraca 利爪魔法");
         assert_eq!(d.titled_name(b"Caraca Talonmagic the elf", true).as_deref(), Some("精靈Caraca 利爪魔法"), "名字在前、小寫稱呼在後（擊殺清單）");
         assert_eq!(d.titled_name(b"Caraca Talonmagic the Golden", true), None, "the 後面大寫開頭是名字的一部分，不當稱呼");
+    }
+
+    #[test]
+    fn title_rules_win_over_the_plain_word_before_a_registered_name() {
+        crate::names::insert(b"Zedrin Omthos", "澤德林");
+        let mut d = dict("the head {^1}\t首長{1}\nthe {@1} {^2}\t{1}{2}\nthe head of {1}\t{1}的首長\n");
+        d.load_tsv("head\t頭部\nelf\t精靈\n");
+        assert_eq!(d.translate_text(b"the head Zedrin Omthos").as_deref(), Some("首長澤德林"));
+        assert_eq!(d.titled_name(b"the head Zedrin Omthos", true).as_deref(), Some("首長澤德林"), "連結字");
+        assert_eq!(d.translate_text(b"the elf Zedrin Omthos").as_deref(), Some("精靈澤德林"));
+        assert_eq!(d.translate_text(b"the head of Zedrin Omthos").as_deref(), Some("澤德林的首長"));
     }
 
     #[test]
@@ -2386,6 +2413,35 @@ mod tests {
                    Some("Art與金黃國度的戲劇議會建立Kelral有關。"), "名字後面的 of 照切");
         assert_eq!(zh(b"Art relates to the foundation of Kelral by The Council of Dust.").as_deref(), Some("Art與Dust的The Council建立Kelral有關。"),
                    "沒登記的照舊");
+    }
+
+    #[test]
+    fn registered_names_with_the_are_not_cut() {
+        // 名字和別的測試共用名稱表，用這裡才有的拼法
+        crate::names::insert(b"Refi Humidgoad the Goldenrod", "潮濕山羊·金菊");
+        crate::names::insert(b"The Ashen Boils", "灰白膿瘡");
+        crate::names::insert(b"The Forest of Fissures", "裂隙之林");
+        let mut d = dict("The creature is {1} the {%2}.\t那生物是名叫{1}的{2}。\n{1} wants {2} {%3} returned to {4}.\t{1}希望{2}（{3}）能歸還到{4}。\n\
+                          my {@1} {^2}\t我的{1}{2}\tinner\nThis fiend murdered {%1}!\t這個惡徒殺害了{1}！\n{1} is in {^2}.\t{1}在{2}。\n");
+        d.load_tsv("troll\t巨魔\nGoldenrod the troll\t錯\nthe ramie right glove\t苧麻右手套\nAshen Boils the ramie right glove\t錯\nfather\t父親\n");
+        let zh = |s: &[u8]| d.translate_text(s);
+        assert_eq!(zh(b"The creature is Refi Humidgoad the Goldenrod the troll.").as_deref(), Some("那生物是名叫潮濕山羊·金菊的巨魔。"), "稱號不是種族");
+        assert_eq!(zh(b"The creature is Ngokang the troll.").as_deref(), Some("那生物是名叫Ngokang的巨魔。"), "沒有稱號的照切");
+        assert_eq!(zh(b"Urist wants The Ashen Boils the ramie right glove returned to Kelral.").as_deref(),
+                   Some("Urist希望灰白膿瘡（苧麻右手套）能歸還到Kelral。"), "神器名整個一起");
+        assert_eq!(zh(b"This fiend murdered my father Refi Humidgoad the Goldenrod!").as_deref(), Some("這個惡徒殺害了我的父親潮濕山羊·金菊！"),
+                   "只收名字的佔位收得下帶稱號的登記名");
+        assert_eq!(zh(b"Kelral is in The Forest of Fissures.").as_deref(), Some("Kelral在裂隙之林。"));
+        assert_eq!(zh(b"Urist is in agony."), None, "小寫的不是名字");
+    }
+
+    #[test]
+    fn portrait_titles_without_a_race_need_a_registered_name() {
+        crate::names::note_native(b"Qpictham Omthuostri");
+        let mut d = dict("The {@1} {'2}\t{1}{2}\n");
+        d.load_tsv("Monk\t僧侶\nTin\t錫\n");
+        assert_eq!(d.translate_text(b"The Monk Qpictham Omthuostri").as_deref(), Some("僧侶Qpictham Omthuostri"));
+        assert_eq!(d.translate_text(b"The Tin Council"), None, "沒登記的勢力名不拆");
     }
 
     #[test]

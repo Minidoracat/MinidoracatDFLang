@@ -217,3 +217,34 @@ There is a library there named {1}.	那裡有一座圖書館，名叫{1}。	那�
 {%1} roam freely out there.	那裡有{1}四處遊蕩。	那里有{1}到处游荡。		FUN_14068d170 L910537 生物句 case 7：{1} 生物複數名（首字大寫）
 {%1} have been known to hunt out there.	聽說有{1}在那裡獵食。	听说有{1}在那里捕猎。		FUN_14068d170 L910553 生物句 case 7：{1} 生物複數名，大型掠食者
 I cannot give up my quest for {1}.	我不能放棄尋找{1}。	我不能放弃寻找{1}。		FUN_140694dc0 L915194 回答 0x1b：尋找神器的任務；{1} 神器名（FUN_140b94400，可能帶 LPAGE 連結）或 an unknown artifact
+destroyed {^1}	摧毀了{1}	摧毁了{1}	inner	FUN_14065bfb0 L880236 單棟有名字的建築（The Tan Temple）：{^1} 只收名字，was destroyed in … 不會被吃掉；只給句型用
+profaned {^1}	褻瀆了{1}	亵渎了{1}	inner	FUN_14065bfb0 L880321 單棟有名字的建築；只給句型用
+disturbed {^1}	擾亂了{1}	扰乱了{1}	inner	FUN_14065bfb0 L880327 單棟有名字的建築；只給句型用
+prayed inside {^1}	在{1}裡祈禱	在{1}里祈祷	inner	FUN_14065bfb0 L880331 單棟有名字的建築；只給句型用
+stole {%1}	偷走了{1}	偷走了{1}	inner	FUN_14065bfb0 L880162 單件：靴子、手套等不加冠詞的物品，或組得出中文的神器名；排在 stole a／an 後面；只給句型用
+stole {^1}	偷走了{1}	偷走了{1}	inner	FUN_14065bfb0 L880162 單件神器名，翻不出來的照原文；只給句型用
+devoured {^1}	吞吃了{1}	吞吃了{1}	inner	FUN_14065bfb0 L880105 單隻有名字的牲畜或人物；只給句型用
+I have taken down {%1} {%2} while stalking {3}.	我在{3}追獵時，獵殺過{1}隻{2}。	我在{3}追猎时，撂倒过{1}只{2}。		raws TEXT_SET:ANIMAL_SLAYER 自我介紹：{1} 數量（FUN_14052e360 英文數字）、{2} 生物名（依數量單複數）、{3} 地名
+This is my {@1} year as a {%2}.	今年是我當{2}的{1}年。	今年是我当{2}的{1}年。		raws TEXT_SET:CURRENT_PROFESSION_YEAR 自我介紹：{1} 序數（FUN_14052eb70，第十九以下寫英文字）、{2} 職業
+This is my {#1}th year as a {%2}.	今年是我當{2}的第 {1} 年。	今年是我当{2}的第 {1} 年。		raws TEXT_SET:CURRENT_PROFESSION_YEAR：第二十以上寫 20th 這種數字
+This is my {#1}st year as a {%2}.	今年是我當{2}的第 {1} 年。	今年是我当{2}的第 {1} 年。		同上
+This is my {#1}nd year as a {%2}.	今年是我當{2}的第 {1} 年。	今年是我当{2}的第 {1} 年。		同上
+This is my {#1}rd year as a {%2}.	今年是我當{2}的第 {1} 年。	今年是我当{2}的第 {1} 年。		同上
+It is I that felled {1} the {%2}.	殺死{2}{1}的就是我。	杀死{2}{1}的就是我。		raws TEXT_SET:HIST_FIG_SLAYER 自我介紹：{1} 人物名、{2} 種族
+I hunt great beasts in {1}.	我在{1}獵殺巨獸。	我在{1}猎杀巨兽。		raws TEXT_SET:HUNTING_PROFESSION
+I have hunted great beasts in {1} for {%2} of my years.	我在{1}獵殺巨獸已經{2}年了。	我在{1}猎杀巨兽已经{2}年了。		raws TEXT_SET:HUNTING_PROFESSION_YEAR：{2} 年數（英文數字）
+I seek fortune and glory by offering my skill at arms in {1}.	我在{1}憑一身武藝替人賣命，追求財富與榮耀。	我在{1}凭一身武艺替人卖命，追求财富与荣耀。		raws TEXT_SET:MERCENARY_PROFESSION
+I have sought fortune and glory by offering my skill at arms in {1} for {%2} of my years.	{2}年來，我在{1}憑一身武藝替人賣命，追求財富與榮耀。	{2}年来，我在{1}凭一身武艺替人卖命，追求财富与荣耀。		raws TEXT_SET:MERCENARY_PROFESSION_YEAR
+I was a hunter of mighty beasts for {%1} of my years.	我當過{1}年的猛獸獵人。	我当过{1}年的猛兽猎人。		raws TEXT_SET:PAST_HUNTING_PROFESSION
+I sought fortune and glory by offering my skill at arms for {%1} of my years.	我有{1}年憑一身武藝替人賣命，追求財富與榮耀。	我有{1}年凭一身武艺替人卖命，追求财富与荣耀。		raws TEXT_SET:PAST_MERCENARY_PROFESSION
+I was once a {%1}.	我以前當過{1}。	我以前当过{1}。		raws TEXT_SET:PAST_PROFESSION_NO_YEAR
+I was a {%1} for {%2} of the years of my life.	我這輩子當過{2}年的{1}。	我这辈子当过{2}年的{1}。		raws TEXT_SET:PAST_PROFESSION_YEAR：{1} 職業、{2} 年數
+For {%1} of my years, I rescued lost children.	我花了{1}年拯救迷途的孩子。	我花了{1}年拯救迷途的孩子。		raws TEXT_SET:PAST_SNATCHER_PROFESSION
+I sought great treasures for {%1} of my years.	我花了{1}年尋找稀世珍寶。	我花了{1}年寻找稀世珍宝。		raws TEXT_SET:PAST_THIEF_PROFESSION
+For {%1} of my years, I wandered the wilds.	我在荒野流浪了{1}年。	我在荒野流浪了{1}年。		raws TEXT_SET:PAST_WANDERING_PROFESSION
+I rescue lost children and bring them back to {1}.	我拯救迷途的孩子，把他們帶回{1}。	我拯救迷途的孩子，把他们带回{1}。		raws TEXT_SET:SNATCHER_PROFESSION
+For {%1} of my years, I have been rescuing lost children and bringing them back to {2}.	{1}年來，我一直在拯救迷途的孩子，把他們帶回{2}。	{1}年来，我一直在拯救迷途的孩子，把他们带回{2}。		raws TEXT_SET:SNATCHER_PROFESSION_YEAR
+I seek treasures and bring them back to {1} and have done so for {%2} of the years of my life.	我四處尋寶，把找到的寶物帶回{1}，這樣過了{2}年。	我到处寻宝，把找到的宝物带回{1}，这样过了{2}年。		raws TEXT_SET:THIEF_PROFESSION_YEAR；排在沒有年數的前面
+I seek treasures and bring them back to {1}.	我四處尋寶，把找到的寶物帶回{1}。	我到处寻宝，把找到的宝物带回{1}。		raws TEXT_SET:THIEF_PROFESSION
+I wander {1}.	我在{1}四處流浪。	我在{1}四处流浪。		raws TEXT_SET:WANDERING_PROFESSION
+I have wandered {1} for {%2} of my years.	我在{1}流浪了{2}年。	我在{1}流浪了{2}年。		raws TEXT_SET:WANDERING_PROFESSION_YEAR

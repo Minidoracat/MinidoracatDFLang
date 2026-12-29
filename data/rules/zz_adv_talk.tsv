@@ -22,3 +22,35 @@ the goblin {@1} {^2}	哥布林{1}{2}	哥布林{1}{2}		冒險模式的人物稱�
 The goblin {@1} {^2}	哥布林{1}{2}	哥布林{1}{2}		冒險模式的人物稱呼：the 種族 職業 名字，種族、職業都小寫（「the dwarf merchant Momuz Kogannog」，第二十二輪實機）；種族寫死，免得「the attack on Boatmurdered」被當成稱呼
 the kobold {@1} {^2}	狗頭人{1}{2}	狗头人{1}{2}		冒險模式的人物稱呼：the 種族 職業 名字，種族、職業都小寫（「the dwarf merchant Momuz Kogannog」，第二十二輪實機）；種族寫死，免得「the attack on Boatmurdered」被當成稱呼
 The kobold {@1} {^2}	狗頭人{1}{2}	狗头人{1}{2}		冒險模式的人物稱呼：the 種族 職業 名字，種族、職業都小寫（「the dwarf merchant Momuz Kogannog」，第二十二輪實機）；種族寫死，免得「the attack on Boatmurdered」被當成稱呼
+the {@1} high {_2} {^3}	{1}崇高{2}{3}	{1}崇高{2}{3}		神殿職位 high＋字表名詞（見 positions_custom）前面帶種族；排在下面的 {%1} 前，不然 high skull 會照身體部位翻成「位置高的頭骨」
+The {@1} high {_2} {^3}	{1}崇高{2}{3}	{1}崇高{2}{3}		同上
+the {@1} first {_2} {^3}	{1}首席{2}{3}	{1}首席{2}{3}		同上，first fate 會照序數翻成「第一命運」
+The {@1} first {_2} {^3}	{1}首席{2}{3}	{1}首席{2}{3}		同上
+the Human {%1} {^2}	人類{1}{2}	人类{1}{2}		同上，職位是句型拼的（「The Goblin sacred fate Nguslu …」的 sacred fate，見 professions、positions_custom），{@n} 收不到
+The Human {%1} {^2}	人類{1}{2}	人类{1}{2}		同上
+the Dwarf {%1} {^2}	矮人{1}{2}	矮人{1}{2}		同上
+The Dwarf {%1} {^2}	矮人{1}{2}	矮人{1}{2}		同上
+the Elf {%1} {^2}	精靈{1}{2}	精灵{1}{2}		同上
+The Elf {%1} {^2}	精靈{1}{2}	精灵{1}{2}		同上
+the Goblin {%1} {^2}	哥布林{1}{2}	哥布林{1}{2}		同上
+The Goblin {%1} {^2}	哥布林{1}{2}	哥布林{1}{2}		同上
+the holy {_1} {^2}	聖{1}{2}	圣{1}{2}		同上，和玩家同種族時不寫種族；前綴逐一寫出（professions、positions_custom 同一組），寫成 the {%1} 會把「the attack on Boatmurdered」當成稱呼
+The holy {_1} {^2}	聖{1}{2}	圣{1}{2}		同上
+the sacred {_1} {^2}	神聖之{1}{2}	神圣之{1}{2}		同上
+The sacred {_1} {^2}	神聖之{1}{2}	神圣之{1}{2}		同上
+the most high {_1} {^2}	至高之{1}{2}	至高之{1}{2}		同上
+The most high {_1} {^2}	至高之{1}{2}	至高之{1}{2}		同上
+the most exalted {_1} {^2}	至尊之{1}{2}	至尊之{1}{2}		同上
+The most exalted {_1} {^2}	至尊之{1}{2}	至尊之{1}{2}		同上
+the most holy {_1} {^2}	至聖{1}{2}	至圣{1}{2}		同上
+The most holy {_1} {^2}	至聖{1}{2}	至圣{1}{2}		同上
+the most sacred {_1} {^2}	最神聖之{1}{2}	最神圣之{1}{2}		同上
+The most sacred {_1} {^2}	最神聖之{1}{2}	最神圣之{1}{2}		同上
+the absolute {_1} {^2}	無上之{1}{2}	无上之{1}{2}		同上
+The absolute {_1} {^2}	無上之{1}{2}	无上之{1}{2}		同上
+the high {_1} {^2}	崇高{1}{2}	崇高{1}{2}		同上
+The high {_1} {^2}	崇高{1}{2}	崇高{1}{2}		同上
+the first {_1} {^2}	首席{1}{2}	首席{1}{2}		同上
+The first {_1} {^2}	首席{1}{2}	首席{1}{2}		同上
+the exalted {_1} {^2}	尊貴之{1}{2}	尊贵之{1}{2}		同上
+The exalted {_1} {^2}	尊貴之{1}{2}	尊贵之{1}{2}		同上
