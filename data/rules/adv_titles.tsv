@@ -2,6 +2,9 @@ en	zh-Hant	zh-Hans	align	note
 the justice {^1}	審判官{1}	审判官{1}		FUN_14096ece0 L1367988 市政官員 justice 的人物稱呼（the 職位 名字）：justice 的整句條目是 speech_01 的「正義」，{@1} 會撿到它，所以寫死；排在 zz_adv_talk 的 the {@1} {^2} 前
 the {@1} justice {^2}	{1}審判官{2}	{1}审判官{2}		FUN_14096ece0 L1367988 同上，前面帶種族（the 種族 職位 名字）
 the head {^1}	首長{1}	首长{1}		FUN_1405d7f80 L797761 商會首領 head 的人物稱呼：head 的整句條目是身體部位「頭部」，寫死（同 positions_custom 的「人名, head」）
-the {@1} head {^2}	{1}首長{2}	{1}首长{2}		FUN_1405d7f80 L797761 同上，前面帶種族
+the human head {^1}	人類首長{1}	人类首长{1}		FUN_1405d7f80 L797761 同上，前面帶種族；種族逐一寫出，寫成 {@1} 會收到生物「hungry head」
+the dwarf head {^1}	矮人首長{1}	矮人首长{1}		同上
+the elf head {^1}	精靈首長{1}	精灵首长{1}		同上
+the goblin head {^1}	哥布林首長{1}	哥布林首长{1}		同上
 the tunnel master {^1}	隧道總監{1}	隧道总监{1}		FUN_14096ece0 L1368018/1368065 市政官員 tunnel＋master（較進步的文明）的人物稱呼：tunnel master 的整句條目是 legends_04 生成生物名「隧道主宰」（同字不同義），稱呼另寫句型；術語例外：Master
 the {@1} tunnel master {^2}	{1}隧道總監{2}	{1}隧道总监{2}		FUN_14096ece0 L1368018/1368065 市政官員 tunnel＋master（較進步的文明）的人物稱呼：tunnel master 的整句條目是 legends_04 生成生物名「隧道主宰」（同字不同義），稱呼另寫句型；術語例外：Master；前面帶種族

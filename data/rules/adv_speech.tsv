@@ -224,7 +224,8 @@ prayed inside {^1}	在{1}裡祈禱	在{1}里祈祷	inner	FUN_14065bfb0 L880331 �
 stole {%1}	偷走了{1}	偷走了{1}	inner	FUN_14065bfb0 L880162 單件：靴子、手套等不加冠詞的物品，或組得出中文的神器名；排在 stole a／an 後面；只給句型用
 stole {^1}	偷走了{1}	偷走了{1}	inner	FUN_14065bfb0 L880162 單件神器名，翻不出來的照原文；只給句型用
 devoured {^1}	吞吃了{1}	吞吃了{1}	inner	FUN_14065bfb0 L880105 單隻有名字的牲畜或人物；只給句型用
-I have taken down {%1} {%2} while stalking {3}.	我在{3}追獵時，獵殺過{1}隻{2}。	我在{3}追猎时，撂倒过{1}只{2}。		raws TEXT_SET:ANIMAL_SLAYER 自我介紹：{1} 數量（FUN_14052e360 英文數字）、{2} 生物名（依數量單複數）、{3} 地名
+I have taken down {%1} {@2} while stalking {3}.	我在{3}追獵時，獵殺過{1}隻{2}。	我在{3}追猎时，撂倒过{1}只{2}。		raws TEXT_SET:ANIMAL_SLAYER 自我介紹：{1} 數量（FUN_14052e360 英文數字）、{2} 生物名（依數量單複數）、{3} 地名；{@2} 先試，「one hundred two wolves」才不會拆成「一百」「兩狼」
+I have taken down {%1} {%2} while stalking {3}.	我在{3}追獵時，獵殺過{1}隻{2}。	我在{3}追猎时，撂倒过{1}只{2}。		同上，生物名是句型拼的
 This is my {@1} year as a {%2}.	今年是我當{2}的{1}年。	今年是我当{2}的{1}年。		raws TEXT_SET:CURRENT_PROFESSION_YEAR 自我介紹：{1} 序數（FUN_14052eb70，第十九以下寫英文字）、{2} 職業
 This is my {#1}th year as a {%2}.	今年是我當{2}的第 {1} 年。	今年是我当{2}的第 {1} 年。		raws TEXT_SET:CURRENT_PROFESSION_YEAR：第二十以上寫 20th 這種數字
 This is my {#1}st year as a {%2}.	今年是我當{2}的第 {1} 年。	今年是我当{2}的第 {1} 年。		同上

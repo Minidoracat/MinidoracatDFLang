@@ -226,7 +226,10 @@ a member of {1} died	{1}的一名成員死亡	{1}的一名成员死亡	inner	FUN
 the forces of {1} died	{1}的部隊有人死亡	{1}的部队有人死亡	inner	FUN_140697740 L922530 衝突概述
 The {@1} Justice {'2}	{1}審判官{2}	{1}审判官{2}		交談畫面頭像下的稱呼，職位的英文和別的詞同字：Justice 的整句條目是資訊面板的「司法」（小寫寫法見 adv_titles）；{'2} 只收遊戲組過的原名；排在下面不分職位的稱呼前面
 The {@1} Tunnel Master {'2}	{1}隧道總監{2}	{1}隧道总监{2}		同上：tunnel master 的整句條目是生成生物名「隧道主宰」；術語例外：Master
-The {@1} Head {'2}	{1}首長{2}	{1}首长{2}		同上：head 的整句條目是身體部位「頭部」（商會首領，見 positions_custom）
+The Human Head {'1}	人類首長{1}	人类首长{1}		同上：head 的整句條目是身體部位「頭部」（商會首領，見 positions_custom）；種族逐一寫出，寫成 {@1} 會收到生物「Hungry Head」
+The Dwarf Head {'1}	矮人首長{1}	矮人首长{1}		同上
+The Elf Head {'1}	精靈首長{1}	精灵首长{1}		同上
+The Goblin Head {'1}	哥布林首長{1}	哥布林首长{1}		同上
 The {@1} General {'2}	{1}將軍{2}	{1}将军{2}		同上：General 的整句條目是設定分頁「一般」
 The Justice {'1}	審判官{1}	审判官{1}		同上，和玩家同種族的人不寫種族
 The Tunnel Master {'1}	隧道總監{1}	隧道总监{1}		同上；術語例外：Master
