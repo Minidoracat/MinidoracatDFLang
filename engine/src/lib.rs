@@ -64,6 +64,7 @@ pub unsafe extern "C" fn luaopen_dflang(l: lua::State) -> c_int {
         lua::set_fn(l, c"load_names", load_names);
         lua::set_fn(l, c"note_name", note_name);
         lua::set_fn(l, c"note_native", note_native);
+        lua::set_fn(l, c"note_first", note_first);
         lua::set_fn(l, c"set_titles", set_titles);
         lua::set_fn(l, c"set_player_names", set_player_names);
         lua::set_fn(l, c"set_typed_fields", set_typed_fields);
@@ -427,6 +428,19 @@ unsafe extern "C" fn note_native(l: lua::State) -> c_int {
                 0
             }
             None => fail(l, "note_native: expects a string"),
+        }
+    }
+}
+
+/// note_first(名)：讀檔時 Lua 登記沒有姓的人物的名（見 names::note_first）
+unsafe extern "C" fn note_first(l: lua::State) -> c_int {
+    unsafe {
+        match lua::arg_bytes(l, 1) {
+            Some(word) => {
+                names::note_first(word);
+                0
+            }
+            None => fail(l, "note_first: expects a string"),
         }
     }
 }

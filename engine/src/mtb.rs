@@ -839,12 +839,12 @@ unsafe fn plan_links(words: &[usize], width: i32, translation: &str, dict: &Dict
 }
 
 /// 連結字的中文名：整段是遊戲組過的世界生成名稱，或「the goblin＋名稱」這種稱呼加名稱（見 Dict::titled_name），
-/// 只寫名的人（見 names::first_name；和名同字的普通名詞 Tin、Song 不會單獨成連結，只有單字的書名會），
+/// 只寫名的人（見 names::first_name；名字音譯關著時照原文。和名同字的普通名詞 Tin、Song 不會單獨成連結，只有單字的書名會），
 /// 或是沒有名字的建築、地下區域、族群（`a temple`、`the magma sea`）照字典翻。
 fn link_name(dict: &Dict, text: &[u8]) -> Option<String> {
-    crate::names::get(text).map(|zh| zh.to_string()).or_else(|| dict.titled_name(text, true))
-        .or_else(|| (!crate::names::is_title(text)).then(|| crate::names::first_name(text)).flatten())
-        .or_else(|| dict.translate_fragment(text))
+    crate::names::get(text).map(|zh| zh.to_string()).or_else(|| dict.titled_name(text, true)).or_else(|| {
+        if crate::names::is_first(text) && !crate::names::is_title(text) { crate::names::first_name(text) } else { dict.translate_fragment(text) }
+    })
 }
 
 /// 畫字 hook 用：這個字串是段落單字時，回傳它的畫字計畫。
@@ -1101,6 +1101,16 @@ mod tests {
             assert_eq!((plan_of(p.words[3], &other), pos(p.words[3])), ("plain", (4, 0)));
             assert_eq!((plan_of(p.words[0], &other), pos(p.words[0])), ("draw", (0, 0)));
         }
+    }
+
+    #[test]
+    fn a_first_name_link_is_never_translated_as_the_same_word() {
+        let mut d = Dict::default();
+        assert!(d.set_glyphs("錫", vec![0; 2]));
+        d.load_tsv("Qtin\t錫\n");
+        assert_eq!(link_name(&d, b"Qtin").as_deref(), Some("錫"));
+        crate::names::note_first(b"Qtin");
+        assert_eq!(link_name(&d, b"Qtin"), None, "名字音譯關著時照原文");
     }
 
     #[test]

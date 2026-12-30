@@ -227,18 +227,20 @@ fn chinese(table: &Words, words: &[Word], first: bool) -> Option<String> {
 
 fn register(english: &[u8], name: Name) {
     let mut names = NAMES.lock();
-    let mut firsts = FIRSTS.lock();
     if names.len() >= NAMES_LIMIT {
         names.clear();
-        firsts.clear();
+        FIRSTS.lock().clear();
     }
-    let first = name.head.split(|&c| c == b' ').next().unwrap_or_default();
-    if first.first().is_some_and(|&c| c.is_ascii_uppercase() || c >= 0x80) && !firsts.contains(first) {
-        firsts.insert(first.to_vec());
-    }
-    drop(firsts);
     names.insert(english.to_vec(), name);
     GENERATION.fetch_add(1, Ordering::Release);
+}
+
+/// 登記一個人的名：note 登記全名時，與讀檔時的每個人物（沒有姓的「Imici」沒有字表的字，note 不收）。記在 FIRSTS、不記成原名
+/// （note_native）：原名算翻好的片段，句子會換切法（「Demon of Imici fat」變「伊米西脂肪之惡魔」）
+pub fn note_first(word: &[u8]) {
+    if FIRSTS.lock().insert(word.to_vec()) {
+        GENERATION.fetch_add(1, Ordering::Release);
+    }
 }
 
 /// hook 用：組原名的函式（native_name）把名字轉成原文 out 之後呼叫：記下整個原名，和只有名的寫法
@@ -282,7 +284,12 @@ pub fn native_text(word: &[u8]) -> String {
     get(&word).map_or_else(|| cp437::decode(&word), |zh| zh.to_string())
 }
 
-/// 只寫名的人（見 FIRSTS）要畫的字：名字音譯開著時是音譯，否則照原文。不是登記過的名時 None
+/// 登記過的名（見 FIRSTS）
+pub fn is_first(word: &[u8]) -> bool {
+    FIRSTS.lock().contains(word)
+}
+
+/// 只寫名的人（見 FIRSTS）的音譯。不是登記過的名、名字音譯關著時 None
 pub fn first_name(word: &[u8]) -> Option<String> {
     first_name_in(crate::translit::table().as_deref(), word)
 }
@@ -292,7 +299,7 @@ fn first_name_in(table: Option<&crate::translit::Table>, word: &[u8]) -> Option<
     if let Some(zh) = FIXED.lock().get(&[b"\0first ", word].concat()) {
         return Some(zh.to_string());
     }
-    FIRSTS.lock().contains(word).then(|| table.and_then(|t| crate::translit::name_with(t, word)).unwrap_or_else(|| cp437::decode(word)))
+    table.filter(|_| is_first(word)).and_then(|t| crate::translit::name_with(t, word))
 }
 
 /// 測試用：直接登記一個名的中文（和 insert 共用一張表，鍵前面加 `\0first `）
@@ -575,15 +582,18 @@ pub unsafe fn note(name: usize, out: &[u8]) {
         None if head.is_empty() => head,
         None => return,
     };
-    if WORDS.read().as_deref().is_none_or(|table| chinese(table, &words, first).is_none()) {
-        return;
+    if WORDS.read().as_deref().is_some_and(|table| chinese(table, &words, first).is_some()) {
+        let words: Box<[Word]> = words.into_iter().filter(|w| !first || w.0 < 2).collect();
+        // 以 the 片語開頭的名字，有些畫面去掉開頭的 The 才畫（貴族畫面的小隊名「Spears of Obeying」）：去掉的寫法一起登記
+        if head.is_empty() && !first && en.starts_with(b"the ") && out.len() > 4 && out[..4].eq_ignore_ascii_case(b"the ") {
+            register(&out[4..], Name { head: head.into(), words: words.clone(), first });
+        }
+        register(out, Name { head: head.into(), words, first });
     }
-    let words: Box<[Word]> = words.into_iter().filter(|w| !first || w.0 < 2).collect();
-    // 以 the 片語開頭的名字，有些畫面去掉開頭的 The 才畫（貴族畫面的小隊名「Spears of Obeying」）：去掉的寫法一起登記
-    if head.is_empty() && !first && en.starts_with(b"the ") && out.len() > 4 && out[..4].eq_ignore_ascii_case(b"the ") {
-        register(&out[4..], Name { head: head.into(), words: words.clone(), first });
+    // 名不靠字表：稱號有字缺中文、上面不登記的也記。放在 register 後面：名稱表滿了會連名一起清掉
+    if let Some(name) = head.split(|&c| c == b' ').next().filter(|n| n.first().is_some_and(|&c| c.is_ascii_uppercase() || c >= 0x80)) {
+        note_first(name);
     }
-    register(out, Name { head: head.into(), words, first });
 }
 
 /// 讀檔時預先登記（Lua 的 note_name，世界裡的名字一次登記）：登記到上限的一半就停，留一半給遊戲之後組的名字
@@ -698,9 +708,13 @@ mod tests {
             assert_eq!(get_with(Some(&table), b"Urist the Bronze Guild").as_deref(), Some("烏里斯特·青銅公會"));
             // 之後的句子只寫名：跟著全名一起登記；沒有原名的名字（地名、龍）不登記
             assert_eq!(first_name_in(Some(&table), b"Urist").as_deref(), Some("烏里斯特"));
-            assert_eq!(first_name_in(None, b"Urist").as_deref(), Some("Urist"), "名字音譯關著時照原文");
+            assert_eq!(first_name_in(None, b"Urist"), None, "名字音譯關著時照原文");
             assert_eq!(first_name_in(Some(&table), b"The"), None);
             assert_eq!(first_name_in(Some(&table), b"Scorchaxe"), None);
+            // 沒有姓的人物另外登記，也只在句子裡查得到
+            note_first(b"Uris");
+            assert_eq!(first_name_in(Some(&table), b"Uris").as_deref(), Some("烏里斯"));
+            assert_eq!(get_with(Some(&table), b"Uris"), None);
             // 只要第一段：傳說事件句只寫複合字（龍「Silverwarm the Golden」寫成 `Silverwarm`）
             let n = name([0, 3, 4, -1, -1, 5, -1], [4, 0, 2, 0, 0, 0, 0]);
             note(&raw const n as usize, b"Scorchdestiny");

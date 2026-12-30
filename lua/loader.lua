@@ -1039,6 +1039,13 @@ local function note_world_names(engine)
             end
         end
     end
+    -- 句子再提到同一個人時只寫名（「In 100, Jasmuk became …」）。遊戲直接拿 first_name、第一個字母大寫，不受 DFHack 的綽號設定影響
+    for _, f in ipairs(w.history.figures) do
+        local name = f.name
+        if name.has_name and name.language >= 0 and name.first_name ~= '' then
+            engine.note_first((name.first_name:gsub('^%l', string.upper)))
+        end
+    end
     for _, d in ipairs(w.raws.itemdefs.instruments) do
         engine.note_native(d.name)
         engine.note_native(d.name_plural)
@@ -1356,6 +1363,7 @@ local function start()
     state.sync_buttons()
     dfhack.BASE_G.DFLANG = state
     track_player_names(engine)
+    local noted_figures = 0
     dfhack.onStateChange.dflang = function(sc)
         -- 冒險者的單位在讀進地圖時才有（世界載入時可能還沒有），再登記一次（見 note_adventurers）
         if sc == SC_MAP_LOADED and state.names_ok then
@@ -1378,7 +1386,10 @@ local function start()
                 fail('%s', err)
             end
         end
-        if sc == SC_WORLD_LOADED and state.names_ok then
+        -- 從標題開既有的世界（傳說、新的要塞或冒險）時，世界載入的通知時人物還沒讀進來：進遊戲前（沒有地圖）換畫面時人數變了就再登記一次
+        if state.names_ok and (sc == SC_WORLD_LOADED or sc == SC_VIEWSCREEN_CHANGED and dfhack.isWorldLoaded()
+            and not dfhack.isMapLoaded() and #df.global.world.history.figures ~= noted_figures) then
+            noted_figures = #df.global.world.history.figures
             local ok, err = pcall(note_world_names, engine)
             if not ok then fail('登記世界裡的名字時出錯（%s），沒畫過的名字維持英文', err) end
         end
