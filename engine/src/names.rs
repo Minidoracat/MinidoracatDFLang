@@ -76,6 +76,10 @@ const NAMES_LIMIT: usize = 200_000;
 /// 遊戲組過的原名（整個原名，和只有名的寫法），與讀檔時登記的神器原名、樂器名：名字音譯開著時查得到音譯（見 get）。
 /// 關著時也照記，打開選項就有；句型的片段是這裡的原名時照原文也算翻好（見 is_native、Dict::piece）
 static NATIVES: LazyLock<Mutex<HashSet<Vec<u8>>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
+/// 登記過英文名的人的名（「Omon Fealtyshelter」的 Omon）：對話與傳說的句子再提到同一個人時只寫名（「devoured Omon in Pricedmint」），
+/// 遊戲多半沒組過他的原名，NATIVES 裡沒有。只給句子裡本來要照抄的片段與連結字查（見 first_name），不併進 NATIVES：
+/// 幾千個短字會和書名、一般的字撞
+static FIRSTS: LazyLock<Mutex<HashSet<Vec<u8>>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
 /// 每登記一個新名字加一：字典記成翻不出來的字串，在這之後可能翻得出來了（見 Dict::rule_entry）
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
@@ -223,9 +227,16 @@ fn chinese(table: &Words, words: &[Word], first: bool) -> Option<String> {
 
 fn register(english: &[u8], name: Name) {
     let mut names = NAMES.lock();
+    let mut firsts = FIRSTS.lock();
     if names.len() >= NAMES_LIMIT {
         names.clear();
+        firsts.clear();
     }
+    let first = name.head.split(|&c| c == b' ').next().unwrap_or_default();
+    if first.first().is_some_and(|&c| c.is_ascii_uppercase() || c >= 0x80) && !firsts.contains(first) {
+        firsts.insert(first.to_vec());
+    }
+    drop(firsts);
     names.insert(english.to_vec(), name);
     GENERATION.fetch_add(1, Ordering::Release);
 }
@@ -269,6 +280,25 @@ pub fn native_text(word: &[u8]) -> String {
         _ => word.to_vec(),
     };
     get(&word).map_or_else(|| cp437::decode(&word), |zh| zh.to_string())
+}
+
+/// 只寫名的人（見 FIRSTS）要畫的字：名字音譯開著時是音譯，否則照原文。不是登記過的名時 None
+pub fn first_name(word: &[u8]) -> Option<String> {
+    first_name_in(crate::translit::table().as_deref(), word)
+}
+
+fn first_name_in(table: Option<&crate::translit::Table>, word: &[u8]) -> Option<String> {
+    #[cfg(test)]
+    if let Some(zh) = FIXED.lock().get(&[b"\0first ", word].concat()) {
+        return Some(zh.to_string());
+    }
+    FIRSTS.lock().contains(word).then(|| table.and_then(|t| crate::translit::name_with(t, word)).unwrap_or_else(|| cp437::decode(word)))
+}
+
+/// 測試用：直接登記一個名的中文（和 insert 共用一張表，鍵前面加 `\0first `）
+#[cfg(test)]
+pub fn insert_first(word: &[u8], zh: &str) {
+    insert(&[b"\0first ", word].concat(), zh);
 }
 
 fn lower_first(word: &[u8]) -> Option<Vec<u8>> {
@@ -666,6 +696,11 @@ mod tests {
             let table: crate::translit::Table =
                 [("u", "烏"), ("ri", "里"), ("s", "斯"), ("t", "特")].into_iter().map(|(k, v)| (k.as_bytes().to_vec(), v.to_owned())).collect();
             assert_eq!(get_with(Some(&table), b"Urist the Bronze Guild").as_deref(), Some("烏里斯特·青銅公會"));
+            // 之後的句子只寫名：跟著全名一起登記；沒有原名的名字（地名、龍）不登記
+            assert_eq!(first_name_in(Some(&table), b"Urist").as_deref(), Some("烏里斯特"));
+            assert_eq!(first_name_in(None, b"Urist").as_deref(), Some("Urist"), "名字音譯關著時照原文");
+            assert_eq!(first_name_in(Some(&table), b"The"), None);
+            assert_eq!(first_name_in(Some(&table), b"Scorchaxe"), None);
             // 只要第一段：傳說事件句只寫複合字（龍「Silverwarm the Golden」寫成 `Silverwarm`）
             let n = name([0, 3, 4, -1, -1, 5, -1], [4, 0, 2, 0, 0, 0, 0]);
             note(&raw const n as usize, b"Scorchdestiny");

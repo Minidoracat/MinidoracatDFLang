@@ -1367,7 +1367,7 @@ impl Dict {
             let name = &text[start..];
             let zh = match crate::names::get(name) {
                 Some(zh) => zh.to_string(),
-                None if loose && !name.contains(&b' ') => cp437::decode(name),
+                None if loose && !name.contains(&b' ') => crate::names::first_name(name).unwrap_or_else(|| cp437::decode(name)),
                 None => {
                     loose = false;
                     continue;
@@ -1656,7 +1656,9 @@ impl Dict {
                         None => {
                             // 數字照抄也算乾淨（「plump helmets [5]」的 5 不必翻）
                             all_clean &= rule.pattern.iter().any(|s| matches!(s, Seg::Cap(j, Kind::Number) if j == i));
-                            out.push((cp437::decode(&key[start..end]), start));
+                            // 只寫名的人（「Jasmuk became the overlord of …」）：全名登記過就換。只換本來要照抄的，不算翻出來：名是短的外語字，
+                            // 和別的字撞，算進去句子會換切法（「Demon of Galka fat」變「Galka脂肪之惡魔」）、搶走同名的書（Kin）
+                            out.push((crate::names::first_name(piece).unwrap_or_else(|| cp437::decode(piece)), start));
                         }
                     }
                     let last = out[from..].iter().rev().find_map(|(t, _)| t.chars().last());
@@ -2196,6 +2198,19 @@ mod tests {
         assert_eq!(full(b"Owner: Urist, Qoddom Ril...").as_deref(), Some("Owner: Urist, Qoddom Rilbetkilrud"));
         assert_eq!(full(b"Qod..."), None, "只有名的「Qoddom」和整個原名都對得上，不猜");
         assert_eq!(full(b"Qzzzz..."), None, "沒有這個名字");
+    }
+
+    #[test]
+    fn first_names_replace_only_what_would_be_copied() {
+        let mut d = dict("{1} is visiting.\t{1}來訪了。\n{%1} labor\t{1}勞動\n{1}, {2}\t{1}，{2}\n");
+        d.titles.insert(b"kinz".to_vec(), "親族".to_owned());
+        crate::names::insert_first(b"Omonz", "奧蒙");
+        crate::names::insert_first(b"Kinz", "金");
+        assert_eq!(d.translate_text(b"Omonz is visiting.").as_deref(), Some("奧蒙來訪了。"));
+        assert_eq!(d.translate_text(b"Kinz is visiting.").as_deref(), Some("親族來訪了。"), "同名的書照舊");
+        assert_eq!(d.translate_text(b"Omonz labor"), None, "{{%n}} 不收");
+        assert_eq!(d.translate_text(b"Omonz, Zzz"), None, "不算翻出來，沒有中文字的樣板照舊不命中");
+        assert_eq!(d.translate_text(b"Omonz"), None, "單獨畫出的字不查");
     }
 
     #[test]
