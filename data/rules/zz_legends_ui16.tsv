@@ -12,3 +12,5 @@ zombie {%1}	殭屍{1}	僵尸{1}	inner	FUN_140cc0970 L1906037／FUN_140bba250 L17
 {%1} (♀)	{1}（♀）	{1}（♀）	inner	FUN_140cc0970 L1906037／FUN_140bba250 L1735546 擊殺紀錄段落（傳說人物頁、單位與物品的擊殺清單；段落框，[B]/[R] 分段）：其他擊殺的生物＋性別；錨點：(♀)
 {@1} Hundred {%2}	{1}百{2}	{1}百{2}	inner	FUN_140cc0970 L1906037／FUN_140bba250 L1735546 擊殺紀錄段落（傳說人物頁、單位與物品的擊殺清單；段落框，[B]/[R] 分段）：標題的英文數字每字首大寫（One Hundred Twenty-Three）；小寫的 {@1} hundred 在 sentences_instruments；錨點：Hundred
 {@1} Hundred	{1}百	{1}百	inner	FUN_140cc0970 L1906037／FUN_140bba250 L1735546 擊殺紀錄段落（傳說人物頁、單位與物品的擊殺清單；段落框，[B]/[R] 分段）：標題的整百（Two Hundred）；錨點：Hundred
+a {@1} of {2}	{2}的{1}	{2}的{1}	inner	FUN_140c3a590：沒有名字的化名（a 種族［ 職業］ of 勢力），接在 assumed the identity、化身 後（有名字的在 names_lists）；這條只有種族或只有職業，要排在下一條前，「red panda man」才不會拆成 red＋panda man
+a {@1} {@2} of {3}	{3}的{1}{2}	{3}的{1}{2}	inner	同上，種族與職業都有

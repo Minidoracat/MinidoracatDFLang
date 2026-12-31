@@ -706,6 +706,8 @@ bulging {%1}	鼓突的{1}	鼓突的{1}	inner	FUN_140712370 991400 部位前的�
 protruding {%1}	突出的{1}	突出的{1}	inner	FUN_140712370 991400 部位前的形容詞（第二、三個外觀修飾）
 slightly protruding {%1}	略微突出的{1}	略微突出的{1}	inner	FUN_140712370 991400 部位前的形容詞（第二、三個外觀修飾）
 incredibly high {%1}	位置極高的{1}	位置极高的{1}	inner	FUN_140712370 991400 部位前的形容詞（第二、三個外觀修飾）
+high {_1}	崇高{1}	崇高{1}		神殿職位（FUN_14095bf90 L1359961 HIGH_PRIEST：high／first＋字表名詞；句子「became a high skull of …」、「I am a high skull」與單獨畫出的 high skull）；同人名後面的 {*1}, high {_2}（positions_custom）。放這裡是要排在下一條 high {%1}（部位）前：原版 raws 的 HIGH_POSITION 只用在眉毛（eyebrow），不是字表名詞，不會撞
+first {_1}	首席{1}	首席{1}		同上，HIGH_PRIEST 的 first；first arm、first toe 這類部位名有整句條目，先比到；要排在 names 的 {@1} {@2}（拼成「第一頭骨」）前
 high {%1}	位置高的{1}	位置高的{1}	inner	FUN_140712370 991400 部位前的形容詞（第二、三個外觀修飾）
 somewhat high {%1}	位置略高的{1}	位置略高的{1}	inner	FUN_140712370 991400 部位前的形容詞（第二、三個外觀修飾）
 extremely low {%1}	位置極低的{1}	位置极低的{1}	inner	FUN_140712370 991400 部位前的形容詞（第二、三個外觀修飾）

@@ -164,7 +164,8 @@ pub fn is_registered(english: &[u8]) -> bool {
 }
 
 /// 名稱表與原名裡唯一以 prefix 開頭、比它長的名字（傳說人物分頁截短的「名字, "綽號…」補回完整的綽號、任務分頁截在名字中間的
-/// 「Oddom Rilbetk…」補回原名，見 Dict::complete_cut）；有兩個以上時 None。各最多 20 萬筆，整張掃過：呼叫端要記住結果
+/// 「Oddom Rilbetk…」補回原名，見 Dict::complete_cut）；有兩個以上時 None（只差連字號寫成空白的是同一個，見 note）。
+/// 各最多 20 萬筆，整張掃過：呼叫端要記住結果
 pub fn complete(prefix: &[u8]) -> Option<Vec<u8>> {
     let names = NAMES.lock();
     let natives = NATIVES.lock();
@@ -176,7 +177,8 @@ pub fn complete(prefix: &[u8]) -> Option<Vec<u8>> {
     let mut found = keys.filter(|k| k.len() > prefix.len() && k.starts_with(prefix));
     let first = found.next()?.clone();
     // 同一個名字可能同時在名稱表與原名裡
-    found.all(|k| *k == first).then_some(first)
+    let plain = |c: &u8| if *c == b'-' { b' ' } else { *c };
+    found.all(|k| k.iter().map(plain).eq(first.iter().map(plain))).then_some(first)
 }
 
 /// 同 get，音譯表由呼叫端給（None 是名字音譯關著；測試用，免得動到全域的開關）
@@ -514,9 +516,10 @@ unsafe fn word<'a>(l: &NameLayout, id: i32, pos: i16) -> Option<(&'a [u8], u8, &
 /// 照遊戲的組法拼出英文名的字表部分（不含原名與綽號，小寫），與各位置的字（中文見 chinese）。
 /// 遊戲的組法（translate_name）：words[0]+words[1] 接成一個字；words[2]、words[3]、words[4] 各自前面空一格，
 /// 第一個前面接 the，words[4] 後面接「-」再直接接 words[5]；有 words[6] 時接「of words[6]」。
-/// 第三項是只有複合字的英文（後面還有 the／of 片語時）：遊戲「只要第一段」時只輸出這段（傳說事件句的 `Silverwarm`）
+/// 第三項是只有複合字的英文（後面還有 the／of 片語時）：遊戲「只要第一段」時只輸出這段（傳說事件句的 `Silverwarm`）。
+/// 第四項是 words[4] 後面那個「-」的位置
 #[allow(clippy::type_complexity)]
-unsafe fn compose(l: &NameLayout, name: usize) -> Option<(Vec<u8>, Vec<Word>, Option<Vec<u8>>)> {
+unsafe fn compose(l: &NameLayout, name: usize) -> Option<(Vec<u8>, Vec<Word>, Option<Vec<u8>>, Option<usize>)> {
     let (ids, pos): ([i32; 7], [i16; 7]) = unsafe { (read(name, l.words), read(name, l.parts)) };
     let mut forms: [Option<&[u8]>; 7] = [None; 7];
     let mut words = Vec::new();
@@ -536,6 +539,7 @@ unsafe fn compose(l: &NameLayout, name: usize) -> Option<(Vec<u8>, Vec<Word>, Op
     // 複合字
     en.extend(forms[0..2].iter().flatten().flat_map(|f| f.iter()));
     let first_len = en.len();
+    let mut hyphen = None;
     // the 片語（words[2..6]）：遊戲只在 words[2]、words[3]、words[5] 有字時才拼
     if forms[2].is_some() || forms[3].is_some() || forms[5].is_some() {
         let mut the = false;
@@ -547,6 +551,7 @@ unsafe fn compose(l: &NameLayout, name: usize) -> Option<(Vec<u8>, Vec<Word>, Op
             }
             en.extend_from_slice(form);
             if i == 4 {
+                hyphen = Some(en.len());
                 en.push(b'-');
             }
         }
@@ -562,7 +567,7 @@ unsafe fn compose(l: &NameLayout, name: usize) -> Option<(Vec<u8>, Vec<Word>, Op
     }
     en.make_ascii_lowercase();
     let first = (first_len > 0 && en.len() > first_len).then(|| en[..first_len].to_vec());
-    Some((en, words, first))
+    Some((en, words, first, hyphen))
 }
 
 /// hook 用：原函式把 name 轉成英文 out 之後呼叫，登記這個英文名（中文查的時候才照目前語言的字表組，見 get）。
@@ -573,9 +578,12 @@ pub unsafe fn note(name: usize, out: &[u8]) {
     if out.is_empty() || NAMES.lock().contains_key(out) {
         return;
     }
-    let Some((en, words, first)) = (unsafe { compose(l, name) }) else { return };
+    let Some((en, words, first, hyphen)) = (unsafe { compose(l, name) }) else { return };
+    // words[4] 後面的連字號，DFHack 的 translateName 寫成空白（讀檔時登記的寫法）
+    let spaced = hyphen.map(|i| [&en[..i], b" ", &en[i + 1..]].concat());
     let ends = |en: &[u8]| out.len() >= en.len() && out[out.len() - en.len()..].eq_ignore_ascii_case(en);
-    let Some((en, first)) = [Some((en, false)), first.map(|f| (f, true))].into_iter().flatten().find(|(en, _)| ends(en)) else { return };
+    let forms = [Some((en, false)), spaced.map(|s| (s, false)), first.map(|f| (f, true))];
+    let Some((en, first)) = forms.into_iter().flatten().find(|(en, _)| ends(en)) else { return };
     let head = &out[..out.len() - en.len()];
     let head = match head.strip_suffix(b" ") {
         Some(head) => head,
@@ -584,11 +592,21 @@ pub unsafe fn note(name: usize, out: &[u8]) {
     };
     if WORDS.read().as_deref().is_some_and(|table| chinese(table, &words, first).is_some()) {
         let words: Box<[Word]> = words.into_iter().filter(|w| !first || w.0 < 2).collect();
-        // 以 the 片語開頭的名字，有些畫面去掉開頭的 The 才畫（貴族畫面的小隊名「Spears of Obeying」）：去掉的寫法一起登記
-        if head.is_empty() && !first && en.starts_with(b"the ") && out.len() > 4 && out[..4].eq_ignore_ascii_case(b"the ") {
-            register(&out[4..], Name { head: head.into(), words: words.clone(), first });
+        // 兩種寫法都登記：遊戲畫「The Seer-Tundra of Myth」，DFHack 的工具畫「The Seer Tundra of Myth」；不蓋掉本來就這樣寫的另一個名字
+        let other = hyphen.filter(|_| !first).map(|i| {
+            let mut other = out.to_vec();
+            let c = &mut other[out.len() - en.len() + i];
+            *c = if *c == b'-' { b' ' } else { b'-' };
+            other
+        });
+        let other = other.filter(|o| !NAMES.lock().contains_key(o));
+        for out in std::iter::once(out).chain(other.as_deref()) {
+            // 以 the 片語開頭的名字，有些畫面去掉開頭的 The 才畫（貴族畫面的小隊名「Spears of Obeying」）：去掉的寫法一起登記
+            if head.is_empty() && !first && en.starts_with(b"the ") && out.len() > 4 && out[..4].eq_ignore_ascii_case(b"the ") {
+                register(&out[4..], Name { head: head.into(), words: words.clone(), first });
+            }
+            register(out, Name { head: head.into(), words: words.clone(), first });
         }
-        register(out, Name { head: head.into(), words, first });
     }
     // 名不靠字表：稱號有字缺中文、上面不登記的也記。放在 register 後面：名稱表滿了會連名一起清掉
     if let Some(name) = head.split(|&c| c == b' ').next().filter(|n| n.first().is_some_and(|&c| c.is_ascii_uppercase() || c >= 0x80)) {
@@ -698,6 +716,18 @@ mod tests {
             note(&raw const n as usize, b"The Planet of Destiny");
             assert_eq!(get(b"The Planet of Destiny").as_deref(), Some("命運之星"));
             assert_eq!(get(b"Planet of Destiny").as_deref(), Some("命運之星"), "去掉開頭 The 的寫法（貴族畫面的小隊名）也查得到");
+            // words[4]、words[5] 之間遊戲寫連字號、DFHack 寫空白：從哪一種登記，兩種都要查得到
+            let n = name([-1, -1, -1, -1, 5, 2, 3], [0, 0, 0, 0, 0, 0, 0]);
+            note(&raw const n as usize, b"The Guild Planet of Destiny");
+            for en in [&b"The Guild-Planet of Destiny"[..], b"Guild-Planet of Destiny", b"The Guild Planet of Destiny"] {
+                assert_eq!(get(en).as_deref(), Some("命運之公會星"));
+            }
+            assert!(complete(b"The Guild").is_some(), "兩種寫法是同一個名字，截短的補得回來");
+            let n = name([-1, -1, -1, -1, 3, 5, 2], [0, 0, 0, 0, 0, 0, 0]);
+            note(&raw const n as usize, b"The Destiny-Guild of Planet");
+            for en in [&b"The Destiny Guild of Planet"[..], b"Destiny Guild of Planet", b"The Destiny-Guild of Planet"] {
+                assert_eq!(get(en).as_deref(), Some("星之命運公會"));
+            }
             // 人物：原名照原文、空一格接中文
             let n = name([-1, -1, 4, -1, -1, 5, -1], [0, 0, 2, 0, 0, 0, 0]);
             note(&raw const n as usize, b"Urist the Bronze Guild");

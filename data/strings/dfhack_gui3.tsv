@@ -27,6 +27,7 @@ part of speech	詞性	词性		DFHack hack/scripts/gui/rename.lua L608 字表欄�
 part_of_speech	詞性	词性		DFHack hack/scripts/gui/rename.lua L609 字表欄名（原文排序時的寫法帶底線）
 Front Compound	前複合詞	前复合词		DFHack hack/scripts/gui/rename.lua L648 名字部分（language_name_component 列舉名拆字）
 Rear Compound	後複合詞	后复合词		DFHack hack/scripts/gui/rename.lua L648 名字部分
+First Name	名字	名字		DFHack hack/scripts/gui/rename.lua L639 名字部分（人物的名，不是「第一名稱」）
 First Adjective	第一形容詞	第一形容词		DFHack hack/scripts/gui/rename.lua L648 名字部分
 Second Adjective	第二形容詞	第二形容词		DFHack hack/scripts/gui/rename.lua L648 名字部分
 Hyphen Compound	連字號複合詞	连字符复合词		DFHack hack/scripts/gui/rename.lua L648 名字部分

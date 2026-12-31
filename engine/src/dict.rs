@@ -562,10 +562,13 @@ fn native_shape(text: &[u8]) -> bool {
 /// `{^n}` 的名字：每個字都大寫開頭（見 capital），而且前一個字小寫開頭
 /// （稱呼的最後一個字：the dwarf、the Human baron）。世界生成的名稱每個字都大寫（The Silver Union），不會被拆成「銀Union」；
 /// 句型最後的名字也不會吞掉後面的「and Rith in a time before time」。名字裡有小寫的 of、the（Ospan Evilgores the Fiendish Dread）時，
-/// 要整個是登記過的名字。
+/// 要整個是登記過的名字。緊接在左引號後面的（傳說的化名「"名字 of 勢力"」）也要登記過：沒登記的可能是書名（"Types of Diseases"）。
 fn is_name(text: &[u8], pos: usize, end: usize) -> bool {
     let prev = text[..pos].trim_ascii_end().rsplit(|&c| c == b' ').next();
     let name = &text[pos..end];
+    if prev == Some(b"\"") {
+        return crate::names::is_registered(name);
+    }
     prev.is_some_and(|w| w.first().is_some_and(u8::is_ascii_lowercase)) && (name.split(|&c| c == b' ').all(capital) || crate::names::is_registered(name))
 }
 
@@ -2448,6 +2451,15 @@ mod tests {
                    "只收名字的佔位收得下帶稱號的登記名");
         assert_eq!(zh(b"Kelral is in The Forest of Fissures.").as_deref(), Some("Kelral在裂隙之林。"));
         assert_eq!(zh(b"Urist is in agony."), None, "小寫的不是名字");
+        // 傳說的化名：引號後面直接是名字時，只收登記過的（名是英文字的也收），書名不拆
+        crate::names::insert(b"Tin Humidplate", "Tin 潮濕盤");
+        crate::names::insert(b"Humidaxe of Fissures", "裂隙之潮濕斧");
+        let mut d = dict("\"{1}\"\t「{1}」\n\"{^1} of {2}\"\t「{1}（{2}）」\n");
+        d.load_tsv("Tin\t錫\nTypes of Diseases\t疾病種類\nTypes\t種類\nDiseases\t疾病\n");
+        let zh = |s: &[u8]| d.translate_text(s);
+        assert_eq!(zh(b"\"Tin Humidplate of The Ashen Boils\"").as_deref(), Some("「Tin 潮濕盤（灰白膿瘡）」"));
+        assert_eq!(zh(b"\"Types of Diseases\"").as_deref(), Some("「疾病種類」"));
+        assert_eq!(zh(b"\"Humidaxe of Fissures\"").as_deref(), Some("「裂隙之潮濕斧」"), "名字本身帶 of 的整個翻");
     }
 
     #[test]
